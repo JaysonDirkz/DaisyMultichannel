@@ -1,0 +1,41 @@
+#ifndef ADAU1979_I2C_REGISTER_H
+#define ADAU1979_I2C_REGISTER_H
+
+struct ADAU1979_I2C_REGISTER {
+    enum DeviceAddress {
+        CHAN_1_TO_4  = 0b00100011,
+        CHAN_5_TO_8  = 0b01100011,
+    };
+
+    enum RegisterAddress {
+        M_POWER         = 0x00,
+        PLL_CONTROL,
+        // RESERVED,
+        // RESERVED,
+        BLOCK_POWER_SAI = 0x04,
+        SAI_CTRL0,
+        SAI_CTRL1,
+        SAI_CMAP12,
+        SAI_CMAP34,
+        SAI_OVERTEMP,
+        POSTADC_GAIN1,
+        POSTADC_GAIN2,
+        POSTADC_GAIN3,
+        POSTADC_GAIN4,
+        MISC_CONTROL,
+        // RESERVED,
+        // RESERVED,
+        // RESERVED,
+        // RESERVED,
+        // RESERVED,
+        // RESERVED,
+        // RESERVED,
+        // RESERVED,
+        // RESERVED,
+        // RESERVED,
+        ASDC_CLIP       = 0x19,
+        DC_HPF_CAL      = 0x1A
+    };
+};
+
+#endif
