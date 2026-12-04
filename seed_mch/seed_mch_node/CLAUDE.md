@@ -31,7 +31,7 @@ DEBUG=1 make                  # debug build
 | PC editor | `../../nodegui/pc/editor.py` | Dear PyGui; `pip install dearpygui pyserial` |
 | Node reference | `../../nodegui/NODES.md`, `../../nodegui/daisy/README.md` | Full node list and integration API |
 
-`nodegui/` is not tracked in this repo's git, so the build depends on a local copy that git doesn't version.
+`nodegui/` is part of this repo (on branch `mch_audio`); changes to `NodeGraph.*` affect this firmware directly.
 
 ## Hardware / audio layout
 
