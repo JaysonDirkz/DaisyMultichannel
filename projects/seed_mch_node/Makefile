@@ -20,6 +20,20 @@ JASONDSP_DIR = ../../JasonDSP/
 C_INCLUDES += -I$(DAISYVIZZ_DIR)/core
 C_INCLUDES += -I$(JASONDSP_DIR)
 
+# DaisySP-nodes (osc, svf, adsr, drums, effecten, ...): bouw eerst DaisySP (make in DAISYSP_DIR).
+# Zet USE_DAISYSP = 0 voor een firmware zonder DaisySP; de editor weigert die nodes dan.
+USE_DAISYSP ?= 1
+ifeq ($(USE_DAISYSP),1)
+CPP_SOURCES += $(DAISYVIZZ_DIR)/core/NodeGraphDaisySP.cpp
+C_DEFS += -DNG_DAISYSP
+endif
+
+# Met de DaisySP-nodes past de code niet meer in de interne flash (128 kB). De app draait daarom via de
+# Daisy-bootloader uit het SRAM: eenmalig `make program-boot`, daarna `make program-dfu`.
+# Linkerscript uit DaisyVizz: libDaisy's STM32H750IB_sram.lds, maar met .bss in het SRAM in plaats van het DTCM.
+APP_TYPE = BOOT_SRAM
+LDSCRIPT = $(DAISYVIZZ_DIR)/core/STM32H750IB_sram_bss.lds
+
 # Core location, and generic Makefile.
 SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core
 include $(SYSTEM_FILES_DIR)/Makefile
