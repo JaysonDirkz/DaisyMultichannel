@@ -10,7 +10,7 @@ From this directory (Git Bash or the VS Code tasks in `.vscode/tasks.json`):
 
 ```sh
 make clean; make              # -> build/main.elf / main.bin
-make program-boot             # once per Seed: flash the Daisy bootloader (DFU mode: hold BOOT, press RESET)
+make program-boot             # once per Seed: flash the Daisy bootloader (DFU mode: hold BOOT, press RESET; VS Code task `program-boot`)
 make program-dfu              # flash the app over USB (press RESET, then flash while the bootloader LED pulses)
 DEBUG=1 make                  # debug build
 ```
