@@ -26,7 +26,7 @@ DEBUG=1 make                  # debug build
 
 | What | Where | Notes |
 |---|---|---|
-| libDaisy (**modified**) | `../../libDaisy` (git submodule) | Must be on branch `TDM_multichannel_audio` (the commit this repo records; check with `git submodule status`): SAI2 TDM support in `src/per/sai.*`, both SAIs combined in one audio callback (`src/hid/audio.cpp`), and the board headers. Plain upstream libDaisy **won't compile** this project. After switching, run `git submodule update libDaisy` and rebuild libDaisy. The branch exists only locally, not on the Electro-Smith remote |
+| libDaisy (**modified**) | `../../libDaisy` (git submodule) | Must be on branch `TDM_multichannel_audio` (the commit this repo records; check with `git submodule status`): SAI2 TDM support in `src/per/sai.*`, both SAIs combined in one audio callback (`src/hid/audio.cpp`), and the board headers. Plain upstream libDaisy **won't compile** this project. After switching, run `git submodule update libDaisy` and rebuild libDaisy. The branch is on your fork, `JaysonDirkz/libDaisy` (`origin`, which `.gitmodules` points to); Electro-Smith's repo is `upstream` |
 | Board support `DaisyDxcMother` | `../../libDaisy/src/daisy_dxc_mother.h` | Seed init, I2C codec register tables, SAI2 8-ch TDM config |
 | `MidiSimple` (UART MIDI) | `../../libDaisy/src/hid/MidiSimple.h` + `.cpp` | Your own driver (not Electro-Smith's `hid/midi.h`): DMA circular RX into a ring buffer, TX ring buffer sent one byte per `process()`, send helpers with validation. Registered in libDaisy's `Makefile`/`CMakeLists.txt`, so rebuild libDaisy after changes |
 | `UartTxFifo` | `../../libDaisy/src/per/UartTxFifo.h` | Older header-only TX FIFO; not used by this project |
