@@ -60,7 +60,11 @@ static bool SaveBlob(const uint8_t* blob, size_t len, void*) {
 
 void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, size_t size)
 {
+  // rekentijd van dit blok meten, zodat de editor het cpu-percentage kan tonen (graph.stats.max_load_us wordt na elk STATS-bericht gewist)
+  const uint32_t t0 = System::GetUs();
   graph.process(in, out, size);
+  const uint32_t us = System::GetUs() - t0;
+  if (us > graph.stats.max_load_us) graph.stats.max_load_us = us > 65535 ? 65535 : (uint16_t)us;
 }
 
 void midi_handle(MidiSimple::RxResult rx_result) {

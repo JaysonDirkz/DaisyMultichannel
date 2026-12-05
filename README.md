@@ -19,9 +19,9 @@ git submodule update --init
 | `DaisySP/` | submodule: [electro-smith/DaisySP](https://github.com/electro-smith/DaisySP) |
 | `JasonDSP/` | submodule: [JaysonDirkz/JasonDSP](https://github.com/JaysonDirkz/JasonDSP), header-only DSP helpers |
 | `DaisyVizz/` | submodule: [JaysonDirkz/DaisyVizz](https://github.com/JaysonDirkz/DaisyVizz), live-patchable node graph + PC editor |
-| `seed_mch/` | the projects; each one is a folder with its own `Makefile` and `.vscode/` |
+| `projects/` | the projects; each one is a folder with its own `Makefile` and `.vscode/` |
 
-`seed_mch/seed_mch_node` is the DaisyVizz firmware for the DXC Mother (10 audio in/out, UART MIDI, patch on QSPI);
+`projects/seed_mch_node` is the DaisyVizz firmware for the DXC Mother (10 audio in/out, UART MIDI, patch on QSPI);
 see its `CLAUDE.md`.
 
 ## Build
@@ -31,9 +31,9 @@ Needs the [Daisy Toolchain](https://github.com/electro-smith/DaisyWiki/wiki/1.-S
 ```sh
 make -C libDaisy
 make -C DaisySP
-cd seed_mch/seed_mch_node
+cd projects/seed_mch_node
 make                # build/main.bin
 make program-dfu    # flash over USB (hold BOOT, press RESET)
 ```
 
-The projects use `../../libDaisy` etc., so they have to stay two folders deep (`seed_mch/<project>`).
+The projects use `../../libDaisy` etc., so they have to stay two folders deep (`projects/<project>`).

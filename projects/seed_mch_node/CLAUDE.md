@@ -57,7 +57,8 @@ Changes to `NodeGraph.*` affect this firmware directly.
 
 ## Runtime architecture (`main.cpp`)
 
-**Audio interrupt:** `AudioCallback` only calls `graph.process(in, out, size)`. Nothing else may run there.
+**Audio interrupt:** `AudioCallback` only calls `graph.process(in, out, size)` and times it with `System::GetUs()` into
+`graph.stats.max_load_us` (the editor shows this as cpu%). Nothing else may run there.
 
 **Main loop**, in order:
 1. Raw MIDI bytes: drain `midi_simple.ring_receive` (filled by the UART DMA idle callback `rx_idle_callback`)
