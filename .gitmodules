@@ -1,0 +1,13 @@
+[submodule "libDaisy"]
+	path = libDaisy
+	url = https://github.com/JaysonDirkz/libDaisy.git
+	branch = TDM_multichannel_audio
+[submodule "DaisySP"]
+	path = DaisySP
+	url = https://github.com/electro-smith/DaisySP.git
+[submodule "JasonDSP"]
+	path = JasonDSP
+	url = https://github.com/JaysonDirkz/JasonDSP.git
+[submodule "DaisyVizz"]
+	path = DaisyVizz
+	url = https://github.com/JaysonDirkz/DaisyVizz.git

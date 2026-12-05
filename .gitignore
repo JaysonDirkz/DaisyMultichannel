@@ -1,0 +1,5 @@
+build/
+__pycache__/
+*.pyc
+.cortex-debug.registers.state.json
+.cortex-debug.peripherals.state.json

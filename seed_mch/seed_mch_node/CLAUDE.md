@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Firmware for a Daisy Seed (STM32H750) on the **DXC Mother** multichannel board. It runs a live-patchable
-node graph (`ng::NodeGraph`, from `../../nodegui`) that a PC editor edits over USB-CDC, with UART MIDI in and out
+node graph (`ng::NodeGraph`, from DaisyVizz in `../../DaisyVizz`) that a PC editor edits over USB-CDC, with UART MIDI in and out
 and the patch saved to QSPI flash.
 
 ## Build / flash
@@ -20,23 +20,28 @@ DEBUG=1 make                  # debug build
 - Known warnings: `daisy_dxc_mother.h` uses `inline` variables (C++17) while the build uses `-std=gnu++14`. They're harmless.
 - Debugging: `.vscode/launch.json` (Cortex-Debug, ST-Link/openocd) loads `build/main.elf`. Its pre-launch task is
   `build_all_debug`.
-- There are no unit tests here. NodeGraph's own tests are in `../../nodegui/test/`.
+- There are no unit tests here. NodeGraph's own tests are in `../../DaisyVizz/test/`.
 
 ## Dependencies (outside this folder)
 
+All four libraries are git submodules at the root of the **DaisyMultichannel** repo (`github.com/JaysonDirkz/DaisyMultichannel`).
+After cloning: `git submodule update --init` (not `--recursive`: libDaisy's own submodules are not needed).
+
+
 | What | Where | Notes |
 |---|---|---|
-| libDaisy (**modified**) | `../../libDaisy` (git submodule) | Must be on branch `TDM_multichannel_audio` (the commit this repo records; check with `git submodule status`): SAI2 TDM support in `src/per/sai.*`, both SAIs combined in one audio callback (`src/hid/audio.cpp`), and the board headers. Plain upstream libDaisy **won't compile** this project. After switching, run `git submodule update libDaisy` and rebuild libDaisy. The branch is on your fork, `JaysonDirkz/libDaisy` (`origin`, which `.gitmodules` points to); Electro-Smith's repo is `upstream` |
+| libDaisy (**modified**) | `../../libDaisy` (git submodule) | Must be on branch `TDM_multichannel_audio` (the commit this repo records; check with `git submodule status`): SAI2 TDM support in `src/per/sai.*`, both SAIs combined in one audio callback (`src/hid/audio.cpp`), and the board headers. Plain upstream libDaisy **won't compile** this project. After switching, run `git submodule update libDaisy` and rebuild libDaisy. The branch is on your fork, `JaysonDirkz/libDaisy` (which `.gitmodules` points to); add Electro-Smith's repo as `upstream` to pull their updates |
 | Board support `DaisyDxcMother` | `../../libDaisy/src/daisy_dxc_mother.h` | Seed init, I2C codec register tables, SAI2 8-ch TDM config |
 | `MidiSimple` (UART MIDI) | `../../libDaisy/src/hid/MidiSimple.h` + `.cpp` | Your own driver (not Electro-Smith's `hid/midi.h`): DMA circular RX into a ring buffer, TX ring buffer sent one byte per `process()`, send helpers with validation. Registered in libDaisy's `Makefile`/`CMakeLists.txt`, so rebuild libDaisy after changes |
 | `UartTxFifo` | `../../libDaisy/src/per/UartTxFifo.h` | Older header-only TX FIFO; not used by this project |
-| JasonDSP | `../../JasonDSP/JasonDSP.h` | Header-only helpers (`Change`, `Clock`, `Slide`, `Lowpass`, `RMS`, `wrap`, `dbtoa`, ...). Included via `JASONDSP_DIR` in the Makefile. Sibling projects (`../MchMother`, ...) still have their own older copies |
-| NodeGraph engine | `../../nodegui/daisy/NodeGraph/` | `NodeGraph.cpp` compiled via the Makefile; `ng_types.h` is **generated** |
-| Node definitions | `../../nodegui/shared/nodes.json` | Single source of truth; regenerate with `python3 tools/gen_header.py` (in `nodegui/`) |
-| PC editor | `../../nodegui/pc/editor.py` | Dear PyGui; `pip install dearpygui pyserial` |
-| Node reference | `../../nodegui/NODES.md`, `../../nodegui/daisy/README.md` | Full node list and integration API |
+| JasonDSP | `../../JasonDSP/JasonDSP.h` (submodule, `JaysonDirkz/JasonDSP`) | Header-only helpers (`Change`, `Clock`, `Slide`, `Lowpass`, `RMS`, `wrap`, `dbtoa`, ...). Included via `JASONDSP_DIR` in the Makefile. Sibling projects (`../MchMother`, ...) still have their own older copies |
+| NodeGraph engine | `../../DaisyVizz/core/` (submodule, `JaysonDirkz/DaisyVizz`) | `NodeGraph.cpp` compiled via the Makefile; `ng_types.h` is **generated** |
+| Node definitions | `../../DaisyVizz/shared/nodes.json` | Single source of truth; regenerate with `python3 tools/gen_header.py` (in `DaisyVizz/`) |
+| PC editor | `../../DaisyVizz/editor/editor.py` | Dear PyGui; `pip install dearpygui pyserial` |
+| Node reference | `../../DaisyVizz/NODES.md`, `../../DaisyVizz/core/README.md` | Full node list and integration API |
 
-`nodegui/` is part of this repo (on branch `mch_audio`); changes to `NodeGraph.*` affect this firmware directly.
+DaisyVizz is its own repo: change it there (in `../../DaisyVizz`, commit and push), then commit the new submodule commit here.
+Changes to `NodeGraph.*` affect this firmware directly.
 
 ## Hardware / audio layout
 
@@ -83,6 +88,6 @@ Without it, the build will not fit in internal RAM.
 
 ## Conventions
 
-- Code comments and the nodegui docs are in **Dutch**. Follow that when editing existing comments.
+- Code comments and the DaisyVizz docs are in **Dutch**. Follow that when editing existing comments.
 - Large commented-out blocks in `main.cpp` (old MIDI handling, NRPN, LED SysEx) are intentional references. Don't remove them unless asked.
 - Sibling projects in `../` (`MchMother`, `MchMother_efx`, `seed_mch_midi`, ...) use the same board. They still have their own older `Midi.h`/`JasonDSP.h` copies (without the running-status fixes) and are useful for comparison.
