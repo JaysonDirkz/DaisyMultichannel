@@ -16,6 +16,8 @@ DEBUG=1 make                  # debug build
 ```
 
 - libDaisy and DaisySP must be built first (`make` in `../../libDaisy` and `../../DaisySP`, or the task `build_all`).
+- Typical size: flash ≈ 76% of 128 KB (the internal-flash limit for this app), SRAM ≈ 25%, SDRAM 4 MB (NodeGraph pool).
+- Known warnings: `daisy_dxc_mother.h` uses `inline` variables (C++17) while the build uses `-std=gnu++14`. They're harmless.
 - Debugging: `.vscode/launch.json` (Cortex-Debug, ST-Link/openocd) loads `build/main.elf`. Its pre-launch task is
   `build_all_debug`.
 - There are no unit tests here. NodeGraph's own tests are in `../../nodegui/test/`.
@@ -24,8 +26,11 @@ DEBUG=1 make                  # debug build
 
 | What | Where | Notes |
 |---|---|---|
-| libDaisy (**modified fork**) | `../../libDaisy` | Branch `mch_audio`: SAI2 TDM support and two SAIs combined in one audio callback (`src/hid/audio.cpp`) |
+| libDaisy (**modified**) | `../../libDaisy` (git submodule) | Must be on branch `TDM_multichannel_audio` (commit `c008a614`, which this repo records): SAI2 TDM support in `src/per/sai.*`, both SAIs combined in one audio callback (`src/hid/audio.cpp`), and the board headers. Plain upstream libDaisy **won't compile** this project. After switching, run `git submodule update libDaisy` and rebuild libDaisy. `c008a614` exists only locally, not on the Electro-Smith remote |
 | Board support `DaisyDxcMother` | `../../libDaisy/src/daisy_dxc_mother.h` | Seed init, I2C codec register tables, SAI2 8-ch TDM config |
+| `MidiSimple` (UART MIDI) | `../../libDaisy/src/hid/MidiSimple.h` + `.cpp` | Your own driver (not Electro-Smith's `hid/midi.h`): DMA circular RX into a ring buffer, TX ring buffer sent one byte per `process()`, send helpers with validation. Registered in libDaisy's `Makefile`/`CMakeLists.txt`, so rebuild libDaisy after changes |
+| `UartTxFifo` | `../../libDaisy/src/per/UartTxFifo.h` | Older header-only TX FIFO; not used by this project |
+| JasonDSP | `../../JasonDSP/JasonDSP.h` | Header-only helpers (`Change`, `Clock`, `Slide`, `Lowpass`, `RMS`, `wrap`, `dbtoa`, ...). Included via `JASONDSP_DIR` in the Makefile. Sibling projects (`../MchMother`, ...) still have their own older copies |
 | NodeGraph engine | `../../nodegui/daisy/NodeGraph/` | `NodeGraph.cpp` compiled via the Makefile; `ng_types.h` is **generated** |
 | Node definitions | `../../nodegui/shared/nodes.json` | Single source of truth; regenerate with `python3 tools/gen_header.py` (in `nodegui/`) |
 | PC editor | `../../nodegui/pc/editor.py` | Dear PyGui; `pip install dearpygui pyserial` |
@@ -65,24 +70,19 @@ Without it, the build will not fit in internal RAM.
 
 ## Important gotchas
 
-- **Do not** use both the raw-byte path and `midi_handle()` / `Midi::read()`. Messages would arrive twice, and `Midi::read()` handles running status
+- **Do not** use both the raw-byte path and `midi_handle()` / `MidiSimple::read()`. Messages would arrive twice, and `MidiSimple::read()` handles running status
   less well. `midi_handle()` is currently unused and stays only as a reference.
-- `Midi::Received::type` already holds the full status nibble (0x80..0xE0): status = `type | channel`, d1/d2 = `data[1]`/`data[2]`.
-- `dma_rx_buffer` (in `Midi.h`) lives in `DMA_BUFFER_MEM_SECTION`. DMA buffers must not be in DTCM.
-- `Midi.h` defines `dma_rx_buffer` as a `static` at file scope. Include it in **one** translation unit only.
+- `MidiSimple::Received::type` already holds the full status nibble (0x80..0xE0): status = `type | channel`, d1/d2 = `data[1]`/`data[2]`.
+- `MidiSimple::dma_rx_buffer` is a single static buffer, defined once in `MidiSimple.cpp` with `DMA_BUFFER_MEM_SECTION`
+  (D2 SRAM, `0x30004000`). DMA buffers must not be in DTCM. There is only one buffer, so use only one `MidiSimple` instance.
 
 ## Local files
 
 - `main.cpp`: app (see above).
-- `Midi.h`: UART MIDI driver: DMA circular RX into a ring buffer, TX ring buffer sent one byte per `process()`, plus send helpers
-  (`sendChannel`, `sendSystem`, `sendSysEx`) with validation.
-- `UartTxFifo.h`: older TX FIFO, no longer used (the code that used it is commented out).
-- `JasonDSP.h`: small header-only helpers (`Change`, `Clock`, `Slide`, `Lowpass`, `wrap`, `dbtoa`, ...). Copies of it exist in
-  sibling projects (`../MchMother`, ...). These copies are not shared, so keep them in sync by hand if that matters.
 - `patch.json`: a patch saved by the editor (format `version: 2`, nodes with `uid/type/args/pos`). Load it in the editor. It is not used in the build.
 
 ## Conventions
 
 - Code comments and the nodegui docs are in **Dutch**. Follow that when editing existing comments.
 - Large commented-out blocks in `main.cpp` (old MIDI handling, NRPN, LED SysEx) are intentional references. Don't remove them unless asked.
-- Sibling projects in `../` (`MchMother`, `MchMother_efx`, `seed_mch_midi`, ...) use the same board and similar `Midi.h` copies, so they are useful for comparison.
+- Sibling projects in `../` (`MchMother`, `MchMother_efx`, `seed_mch_midi`, ...) use the same board. They still have their own older `Midi.h`/`JasonDSP.h` copies (without the running-status fixes) and are useful for comparison.

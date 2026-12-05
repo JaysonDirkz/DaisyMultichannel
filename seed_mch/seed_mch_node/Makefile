@@ -14,9 +14,11 @@ C_DEFS += -DNG_POOL_SDRAM
 LIBDAISY_DIR = ../../libDaisy/
 DAISYSP_DIR = ../../DaisySP/
 NODEGUI_DIR = ../../nodegui/
+JASONDSP_DIR = ../../JasonDSP/
 
 # Add header search path
 C_INCLUDES += -I$(NODEGUI_DIR)/daisy/NodeGraph
+C_INCLUDES += -I$(JASONDSP_DIR)
 
 # Core location, and generic Makefile.
 SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core

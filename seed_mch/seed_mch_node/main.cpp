@@ -2,7 +2,7 @@
 #include "daisysp.h"
 #include "NodeGraph.h"
 
-#include "Midi.h"
+#include "hid/MidiSimple.h"
 #include "JasonDSP.h"
 
 #define SAI_SR  SaiHandle::Config::SampleRate::SAI_48KHZ
@@ -14,7 +14,7 @@ using namespace daisy;
 using namespace daisysp;
 
 DaisyDxcMother hw;
-Midi midi_simple;
+MidiSimple midi_simple;
 
 // #define MAX_DELAY static_cast<size_t>(48000 * 0.75f)
 // #define VERB_SIZE static_cast<size_t>(48000 * 2.2f)
@@ -63,31 +63,31 @@ void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, s
   graph.process(in, out, size);
 }
 
-void midi_handle(Midi::RxResult rx_result) {
-    static Change <Midi::RxResult> rx_result_change(Midi::RxResult::OK);
+void midi_handle(MidiSimple::RxResult rx_result) {
+    static Change <MidiSimple::RxResult> rx_result_change(MidiSimple::RxResult::OK);
     // if (rx_result_change(rx_result)) {
     //     switch (rx_result) {
-    //     case Midi::RxResult::BUSY:
+    //     case MidiSimple::RxResult::BUSY:
     //         hw.PrintLine("rx bezig");
     //         break;
-    //     case Midi::RxResult::OK:
+    //     case MidiSimple::RxResult::OK:
     //         hw.PrintLine("rx klaar");
     //         break;
-    //     case Midi::RxResult::NO_DATA:
+    //     case MidiSimple::RxResult::NO_DATA:
     //         hw.PrintLine("rx geen data");
     //         break;
-    //     case Midi::RxResult::SYS_EX_TOO_LONG:
+    //     case MidiSimple::RxResult::SYS_EX_TOO_LONG:
     //         hw.PrintLine("rx sys ex te lang");
     //         break;
-    //     case Midi::RxResult::BUFFER_END:
+    //     case MidiSimple::RxResult::BUFFER_END:
     //         hw.PrintLine("rx einde van buffer");
     //         break;
     //     default: break;
     //     }
     // }
 
-    if ( rx_result == Midi::RxResult::OK) {
-        Midi::Received mess = midi_simple.received;
+    if ( rx_result == MidiSimple::RxResult::OK) {
+        MidiSimple::Received mess = midi_simple.received;
         // hw.PrintLine("type: %d, chan: %d, data_1: %d, data_2: %d", mess.type, mess.channel, mess.data_1, mess.data_2);
 
         // mess.type is al de hele statusnibble (0x80..0xE0), en data[0] is de statusbyte zelf: d1/d2 staan in data[1]/data[2].
@@ -96,14 +96,14 @@ void midi_handle(Midi::RxResult rx_result) {
             graph.midiIn((uint8_t)mess.type | mess.channel, mess.data_1, mess.data_2);
 
         // switch (mess.type) {
-        // case Midi::Type::NoteOff:
-        // case Midi::Type::NoteOn: {
+        // case MidiSimple::Type::NoteOff:
+        // case MidiSimple::Type::NoteOn: {
         //     buttons[mess.data_1] = mess.data_2 > 0;
         //     // hw.PrintLine("b %d, v %d", mess.data_1, buttons[mess.data_1]);
         //     // uint8_t sysEx[7] = {0xF0, 'L', 'E', 'D', mess.data_1, mess.data_2 > 0, 0xF7};
         //     // midi_simple.sendSysEx(sysEx, sizeof(sysEx));
         // }   break;
-        // case Midi::Type::ControlChange: {
+        // case MidiSimple::Type::ControlChange: {
         //     static uint16_t nums[128];
         //     static uint16_t lastnum = 0;
         //     static uint16_t nrpn = 0;
@@ -129,7 +129,7 @@ void midi_handle(Midi::RxResult rx_result) {
 
         //     lastnum = num;
         // }   break;
-        // case Midi::Type::SysExStart:
+        // case MidiSimple::Type::SysExStart:
         //     if (
         //         mess.data[1] == 'c'
         //     &&  mess.data[2] == 't'
@@ -171,7 +171,7 @@ static void rx_idle_callback(
     UartHandler::Result result
 ) {
     if (result == UartHandler::Result::OK ) {
-        auto* ring_rx = static_cast<Midi::RingBuffer_t*> (void_ring_rx);
+        auto* ring_rx = static_cast<MidiSimple::RingBuffer_t*> (void_ring_rx);
         ring_rx->Overwrite(data, length);
 
         // hw.PrintLine("c ok");
@@ -187,11 +187,11 @@ int main(void)
     // hw.seed.StartLog(wait_until_serial_monitor_connect);
 
     // midi init
-    Midi::Config midi_config;
-    midi_config.periph = Midi::Config::Peripheral::UART_5;
+    MidiSimple::Config midi_config;
+    midi_config.periph = MidiSimple::Config::Peripheral::UART_5;
     midi_config.tx = seed::D6;
     midi_config.rx = seed::D5;
-    Midi::InitResult midi_init_result = midi_simple.Init(midi_config, rx_idle_callback);
+    MidiSimple::InitResult midi_init_result = midi_simple.Init(midi_config, rx_idle_callback);
 
     static Saved defaults = {};          // static: ca. 18 kB, past niet op de stack
     storage.Init(defaults);
@@ -210,12 +210,12 @@ int main(void)
 	hw.StartAudio(AudioCallback);
     
     switch (midi_init_result) {
-        case Midi::InitResult::OK: {
+        case MidiSimple::InitResult::OK: {
             hw.seed.PrintLine("midi initialized");
             uint8_t DXCinit[] = {0xF0, 'D', 'X', 'C', 'i', 'n', 'i', 't', 0xF7};
             midi_simple.sendSysEx(DXCinit, sizeof(DXCinit));
         }    break;
-        case Midi::InitResult::ERROR:
+        case MidiSimple::InitResult::ERROR:
             hw.seed.PrintLine("midi init ERROR");
             break;
         default:
@@ -225,7 +225,7 @@ int main(void)
 	while(1) {
         // System::Delay(100);
         // MIDI in: de ruwe UART-bytes rechtstreeks naar de graph. Zijn parser doet running status, realtime-bytes midden
-        // in een bericht en sysex goed (Midi::read() niet), en NRPN-zenders sturen hun CC 99/98/6/38 vrijwel altijd met running status.
+        // in een bericht en sysex goed (MidiSimple::read() niet), en NRPN-zenders sturen hun CC 99/98/6/38 vrijwel altijd met running status.
         {
             uint8_t raw[64];
             size_t n = 0;
@@ -233,19 +233,19 @@ int main(void)
                 raw[n++] = midi_simple.ring_receive.ImmediateRead();
             if (n) graph.midiIn(raw, n);
         }
-        Midi::RxResult rx_result = midi_simple.process();   // de ontvangstring is hierboven al leeg: dit doet alleen nog de TX
+        MidiSimple::RxResult rx_result = midi_simple.process();   // de ontvangstring is hierboven al leeg: dit doet alleen nog de TX
         // toch wel rx ook gaan ringbufferen:
         //  als volgt:
         //      - in while loop schrijf zolang er data binnenkomt naar de ringbuffer.
         //      - geen data na 1 ms? verwerk dan de midi ()
         //      - return uit while loop als: geen rx byte && ringbuffer empty
 
-        // Midi::RxResult rx_result = midi_simple.read();
+        // MidiSimple::RxResult rx_result = midi_simple.read();
 
         // 1. bytes van de PC (editor) naar de graph
         while (rxR != rxW) { graph.feed(rxBuf[rxR]); rxR = (rxR + 1) % kRx; }
 
-        // 2. MIDI-ontvangst gaat al via de ruwe bytes hierboven; midi_handle() (via Midi::read) zou elk bericht dubbel
+        // 2. MIDI-ontvangst gaat al via de ruwe bytes hierboven; midi_handle() (via MidiSimple::read) zou elk bericht dubbel
         //    of met de running-status-fout doorgeven, dus niet allebei gebruiken.
         (void)rx_result;
         
