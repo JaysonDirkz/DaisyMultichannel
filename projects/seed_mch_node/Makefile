@@ -37,3 +37,9 @@ LDSCRIPT = $(DAISYVIZZ_DIR)/core/STM32H750IB_sram_bss.lds
 # Core location, and generic Makefile.
 SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core
 include $(SYSTEM_FILES_DIR)/Makefile
+
+# Flashen zonder tijdsdruk: dfu-util wacht (-w) tot de bootloader verschijnt. Start `make flash` en druk daarna
+# op RESET; zodra de bootloader zich meldt, wordt de app geflasht. Daarna start de nieuwe app.
+flash: all
+	dfu-util -w -a 0 -s $(FLASH_ADDRESS):leave -D $(BUILD_DIR)/$(TARGET_BIN) -d ,0483:$(USBPID)
+.PHONY: flash

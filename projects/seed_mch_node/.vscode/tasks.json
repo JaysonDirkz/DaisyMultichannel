@@ -74,6 +74,15 @@
       "type": "shell"
     },
     {
+      "command": "make flash",
+      "label": "flash (wacht op RESET)",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "type": "shell"
+    },
+    {
       "command": "make program-boot",
       "label": "program-boot",
       "options": {
