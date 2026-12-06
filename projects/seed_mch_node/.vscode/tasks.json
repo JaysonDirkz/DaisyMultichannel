@@ -75,7 +75,7 @@
     },
     {
       "command": "make flash",
-      "label": "flash (wacht op RESET)",
+      "label": "flash",
       "options": {
         "cwd": "${workspaceFolder}"
       },

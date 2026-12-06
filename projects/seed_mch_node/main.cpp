@@ -36,6 +36,25 @@ static void UsbRx(uint8_t* buf, uint32_t* len) {
   }
 }
 
+// ---- naar de bootloader via USB (los van DaisyVizz) -------------------------------------------------------------
+// `make flash` (bootloader.py) stuurt 0x00 "DXC-BOOTLOADER" 0x00. Dat is geen geldig COBS-frame (de eerste byte 'D' belooft 67
+// bytes zonder nul), dus de editor stuurt het nooit. De graph krijgt de bytes ook en weigert het frame; daarna springt de Daisy
+// naar de bootloader en blijft daar (geen 2-secondenvenster) tot er geflasht is.
+static const char kBootMagic[] = "DXC-BOOTLOADER";
+static int bootMatch = -1;                       // aantal overeenkomende tekens sinds de laatste 0x00; -1 = geen kandidaat
+
+static void BootCheck(uint8_t b) {
+  constexpr int kLen = sizeof kBootMagic - 1;
+  if (b == 0) {
+    if (bootMatch == kLen) System::ResetToBootloader(System::BootloaderMode::DAISY_INFINITE_TIMEOUT);
+    bootMatch = 0;
+  } else if (bootMatch >= 0 && bootMatch < kLen && b == (uint8_t)kBootMagic[bootMatch]) {
+    bootMatch++;
+  } else {
+    bootMatch = -1;
+  }
+}
+
 static bool UsbWrite(const uint8_t* data, size_t len, void*) {
   // libDaisy: TransmitInternal geeft Result::OK als de bytes in de verzendbuffer staan; anders is USB bezig -> de kern probeert opnieuw.
   return hw.seed.usb_handle.TransmitInternal(const_cast<uint8_t*>(data), len) == UsbHandle::Result::OK;
@@ -247,7 +266,7 @@ int main(void)
         // MidiSimple::RxResult rx_result = midi_simple.read();
 
         // 1. bytes van de PC (editor) naar de graph
-        while (rxR != rxW) { graph.feed(rxBuf[rxR]); rxR = (rxR + 1) % kRx; }
+        while (rxR != rxW) { BootCheck(rxBuf[rxR]); graph.feed(rxBuf[rxR]); rxR = (rxR + 1) % kRx; }
 
         // 2. MIDI-ontvangst gaat al via de ruwe bytes hierboven; midi_handle() (via MidiSimple::read) zou elk bericht dubbel
         //    of met de running-status-fout doorgeven, dus niet allebei gebruiken.

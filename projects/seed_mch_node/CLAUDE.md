@@ -11,7 +11,7 @@ From this directory (Git Bash or the VS Code tasks in `.vscode/tasks.json`):
 ```sh
 make clean; make              # -> build/main.elf / main.bin
 make program-boot             # once per Seed: flash the Daisy bootloader (DFU mode: hold BOOT, press RESET; VS Code task `program-boot`)
-make flash                    # flash the app over USB: start it, then press RESET (dfu-util -w waits for the bootloader; VS Code task `flash`)
+make flash                    # flash the app over USB: bootloader.py puts the running app into the bootloader, dfu-util -w waits and flashes (VS Code task `flash`); if that fails, press RESET
 make program-dfu              # flash the app over USB (press RESET, then flash while the bootloader LED pulses)
 DEBUG=1 make                  # debug build
 ```
@@ -98,6 +98,9 @@ and a big part (buffers and large DaisySP objects). `-DNG_POOL_SDRAM` (Makefile 
 ## Local files
 
 - `main.cpp`: app (see above).
+- `bootloader.py`: used by `make flash`. Sends `0x00 "DXC-BOOTLOADER" 0x00` to the Daisy's USB port (VID/PID 0483:5740). `BootCheck()` in `main.cpp`
+  recognises it (an invalid COBS frame, so the editor never sends it) and calls `System::ResetToBootloader(DAISY_INFINITE_TIMEOUT)`.
+  This is deliberately outside DaisyVizz. It fails if the editor has the port open.
 - `patch.json`: a patch saved by the editor (format `version: 2`, nodes with `uid/type/args/pos`). Load it in the editor. It is not used in the build.
 
 ## Conventions

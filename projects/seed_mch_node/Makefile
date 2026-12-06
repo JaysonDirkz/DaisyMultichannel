@@ -38,8 +38,10 @@ LDSCRIPT = $(DAISYVIZZ_DIR)/core/STM32H750IB_sram_bss.lds
 SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core
 include $(SYSTEM_FILES_DIR)/Makefile
 
-# Flashen zonder tijdsdruk: dfu-util wacht (-w) tot de bootloader verschijnt. Start `make flash` en druk daarna
-# op RESET; zodra de bootloader zich meldt, wordt de app geflasht. Daarna start de nieuwe app.
+# Flashen zonder tijdsdruk: bootloader.py zet een draaiende app in de bootloader (zonder tijdslimiet), daarna wacht dfu-util (-w)
+# tot de bootloader verschijnt en flasht. Lukt bootloader.py niet (oude firmware, editor open), druk dan zelf op RESET.
+PYTHON ?= python
 flash: all
+	-$(PYTHON) bootloader.py
 	dfu-util -w -a 0 -s $(FLASH_ADDRESS):leave -D $(BUILD_DIR)/$(TARGET_BIN) -d ,0483:$(USBPID)
 .PHONY: flash

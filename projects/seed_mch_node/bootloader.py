@@ -1,0 +1,38 @@
+"""Zet een draaiende seed_mch_node-app in de Daisy-bootloader (zonder tijdslimiet), zodat `make flash` zonder RESET kan.
+
+Stuurt 0x00 "DXC-BOOTLOADER" 0x00 naar de USB-poort van de Daisy (zie BootCheck in main.cpp). Staat de app er nog niet op,
+is de poort bezet (bijv. door de editor) of is er geen Daisy, dan meldt het script dat en moet je zelf op RESET drukken;
+`make flash` wacht daar toch op. Los van DaisyVizz; nodig: pyserial.
+"""
+import sys
+import time
+
+MAGIC = b"\x00DXC-BOOTLOADER\x00"
+DAISY = (0x0483, 0x5740)                     # VID/PID van de USB-CDC-poort van de Daisy (libDaisy)
+
+
+def main():
+    try:
+        from serial import Serial
+        from serial.tools import list_ports
+    except ImportError:
+        print("bootloader.py: pyserial ontbreekt (pip install pyserial); druk zelf op RESET")
+        return
+    ports = [p.device for p in list_ports.comports() if (p.vid, p.pid) == DAISY]
+    if not ports:
+        print("bootloader.py: geen draaiende Daisy gevonden; druk op RESET (of hij staat al in de bootloader)")
+        return
+    for dev in ports:
+        try:
+            with Serial(dev, 115200, timeout=1, write_timeout=1) as s:
+                s.write(MAGIC)
+                s.flush()
+            print(f"bootloader.py: {dev} naar de bootloader gestuurd")
+        except Exception as e:                # noqa: BLE001  bezet (editor open?) of weg
+            print(f"bootloader.py: {dev} lukt niet ({e}); sluit de editor of druk op RESET")
+    time.sleep(0.5)
+
+
+if __name__ == "__main__":
+    main()
+    sys.exit(0)
