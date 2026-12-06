@@ -122,6 +122,10 @@ and a big part (buffers and large DaisySP objects). `-DNG_POOL_SDRAM` (Makefile 
   This is deliberately outside DaisyVizz. It fails if the editor has the port open. Its `send()` is shared with `boottest.py`.
 - `boottest.py reset N` / `boottest.py flash N`: restarts the Daisy N times (`0x00 "DXC-RESET" 0x00` = like the RESET button, or
   `make flash`) and checks that the port opens and answers PING each time. Stops at the first failure (then press RESET).
+- `bench/`: benchmark firmware for the NodeGraph interpreter. `python bench/run.py` (editor closed) builds and flashes it, prints cycles
+  per instruction per sample for test patches (`gen_patches.py`: 100× `+`, 100× `phasor`, 24× `ladder`, patch.json) and for a block-execution
+  prototype, then flashes the normal firmware back (`--keep` leaves the benchmark on). `pong.json` is the Daisy's PONG for the compiler;
+  delete it to fetch a fresh one (normal firmware must be running). Results are in DaisyVizz `DESIGN.md`.
 - `patch.json`: a patch saved by the editor (format `version: 2`, nodes with `uid/type/args/pos`). Load it in the editor. It is not used in the build.
 
 ## Conventions

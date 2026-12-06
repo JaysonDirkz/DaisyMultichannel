@@ -1,0 +1,28 @@
+# Benchmark-firmware (per sample tegenover blok), zie main.cpp. Bouw: make; flashen: make flash (de editor moet dicht zijn).
+# Daarna weer de gewone firmware: make flash in ../
+TARGET = bench
+
+CPP_SOURCES = \
+	main.cpp \
+	../../../DaisyVizz/core/NodeGraph.cpp \
+	../../../DaisyVizz/core/NodeGraphDaisySP.cpp
+
+C_DEFS += -DNG_POOL_SDRAM -DNG_DAISYSP
+
+LIBDAISY_DIR = ../../../libDaisy/
+DAISYSP_DIR = ../../../DaisySP/
+DAISYVIZZ_DIR = ../../../DaisyVizz/
+
+C_INCLUDES += -I$(DAISYVIZZ_DIR)/core
+
+APP_TYPE = BOOT_SRAM
+LDSCRIPT = $(DAISYVIZZ_DIR)/core/STM32H750IB_sram_bss.lds
+
+SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core
+include $(SYSTEM_FILES_DIR)/Makefile
+
+PYTHON ?= python
+flash: all
+	-$(PYTHON) ../bootloader.py
+	dfu-util -w -a 0 -s $(FLASH_ADDRESS):leave -D $(BUILD_DIR)/$(TARGET_BIN) -d ,0483:$(USBPID)
+.PHONY: flash

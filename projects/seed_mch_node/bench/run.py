@@ -1,0 +1,68 @@
+"""Bouwt en flasht de benchmark, leest de resultaten en zet daarna de gewone firmware terug. Editor moet dicht zijn.
+
+    python run.py            bouwen, flashen, meten, gewone firmware terug
+    python run.py --keep     de benchmark laten staan
+"""
+import os, subprocess, sys, time
+import serial
+from serial.tools import list_ports
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PY = sys.executable
+
+
+def make(cwd, *args):
+    r = subprocess.run(["make", *args, f"PYTHON={PY}"], cwd=cwd, capture_output=True, text=True)
+    out = r.stdout + r.stderr
+    if r.returncode != 0 and "File downloaded successfully" not in out:
+        print(out[-3000:]); raise SystemExit("make mislukt")
+    return out
+
+
+def port(timeout=20):
+    end = time.time() + timeout
+    while time.time() < end:
+        ps = [p.device for p in list_ports.comports() if (p.vid, p.pid) == (0x0483, 0x5740)]
+        if ps:
+            return ps[0]
+        time.sleep(0.2)
+    raise SystemExit("geen Daisy-poort")
+
+
+def read_bench():
+    time.sleep(3)
+    s = serial.Serial(port(), 115200, timeout=0.5); s.dtr = True
+    buf, end = b"", time.time() + 15
+    while time.time() < end:
+        buf += s.read(4096)
+        t = buf.decode(errors="replace")
+        i = t.rfind("BENCH begin")
+        if i >= 0 and "BENCH einde" in t[i:]:
+            s.close()
+            return t[i:t.index("BENCH einde", i)]
+    s.close()
+    raise SystemExit("geen resultaten")
+
+
+def main():
+    # patches.h opnieuw maken met de bewaarde PONG (de compiler kan veranderd zijn); zonder pong.json: van de Daisy halen
+    args = ["--cached"] if os.path.exists(os.path.join(HERE, "pong.json")) else []
+    subprocess.run([PY, os.path.join(HERE, "gen_patches.py"), *args], cwd=HERE, check=True)
+    make(HERE)
+    make(HERE, "flash")
+    txt = read_bench()
+    for line in txt.replace("BENCH ", "\nBENCH ").splitlines():
+        if not line.strip():
+            continue
+        p = [x.strip() for x in line.replace("BENCH ", "", 1).split("|")]
+        if len(p) < 5:
+            print(line.strip()); continue
+        per = int(p[4].split()[-1]) / 100
+        print(f"{p[0]:<32} {p[2]:<14} {per:7.2f} cycli/instr-sample  cpu {int(p[5].split()[-1]) / 10:5.1f}%")
+    if "--keep" not in sys.argv:
+        make(os.path.join(HERE, ".."), "flash")
+        print("gewone firmware teruggezet")
+
+
+if __name__ == "__main__":
+    main()
