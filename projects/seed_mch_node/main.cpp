@@ -29,8 +29,13 @@ static constexpr size_t kRx = 4096;
 static uint8_t rxBuf[kRx];
 static volatile size_t rxW = 0, rxR = 0;
 
+static void BootCheck(uint8_t b);
+
+// USB-interrupt. BootCheck() staat hier en niet in de hoofdlus: een patch die de cpu helemaal opeet legt de hoofdlus stil, maar deze
+// interrupt heeft een hogere prioriteit dan de audio (zie IrqPriorities()), dus `make flash` werkt dan nog steeds.
 static void UsbRx(uint8_t* buf, uint32_t* len) {
   for (uint32_t i = 0; i < *len; i++) {
+    BootCheck(buf[i]);
     size_t n = (rxW + 1) % kRx;
     if (n != rxR) { rxBuf[rxW] = buf[i]; rxW = n; }
   }
@@ -70,16 +75,12 @@ static PersistentStorage<Saved> storage(hw.seed.qspi);
 
 // Profiler ('cpu per box' in de editor): TIM5 neemt ~20000 keer per seconde een steekproef van de instructie die nu draait.
 // 19997 Hz: geen veelvoud van de bloksnelheid (1 kHz), anders valt elke steekproef steeds op dezelfde plek in het blok.
-// Om process() te kunnen onderbreken moet TIM5 boven de audio-DMA staan; libDaisy geeft die prioriteit 0 (de hoogste). Alleen zolang
-// de profiler aan staat zakt de audio-DMA naar 1 en krijgt TIM5 0; bij uit gaat alles terug zoals het was.
+// Om process() te kunnen onderbreken staat TIM5 (prioriteit 0) boven de audio-DMA (1, zie IrqPriorities()). De timer loopt alleen
+// zolang de profiler aan staat.
 static TimerHandle profTim;
-static const IRQn_Type kAudioDma[] = {DMA1_Stream0_IRQn, DMA1_Stream1_IRQn, DMA1_Stream3_IRQn, DMA1_Stream4_IRQn};  // SAI1 A/B, SAI2 A/B
 static void ProfTick(void*) { graph.profileSample(); }
 static void ProfTimer(bool on) {
-    if (!on) profTim.Stop();
-    for (IRQn_Type irq : kAudioDma) HAL_NVIC_SetPriority(irq, on ? 1 : 0, 0);
-    HAL_NVIC_SetPriority(TIM5_IRQn, on ? 0 : 0x0f, 0);
-    if (on) profTim.Start();
+    if (on) profTim.Start(); else profTim.Stop();
 }
 static void ProfInit() {
     TimerHandle::Config tc;
@@ -89,8 +90,19 @@ static void ProfInit() {
     // de periode meteen bij Init: met auto-reload-preload gaat een latere SetPeriod pas in na de eerste overloop (2^32 tikken, ~18 s)
     tc.period     = System::GetPClk1Freq() * 2 / 19997 - 1;   // TIM5 tikt op 2x PCLK1 (zoals TimerHandle::GetFreq)
     profTim.Init(tc);                              // nog niet gestart
+    HAL_NVIC_SetPriority(TIM5_IRQn, 0, 0);         // libDaisy zet 0x0f; boven de audio
     profTim.SetCallback(ProfTick);
     graph.setProfiler(ProfTimer);
+}
+
+// Interruptprioriteiten (0 = hoogst). libDaisy zet de audio-DMA en USB allebei op 0; bij gelijke prioriteit wint het laagste
+// interruptnummer, dus de audio-DMA. Bij overbelasting (een blok kost meer dan 1 ms) kwam USB dan nooit meer aan de beurt.
+// Nu: USB en TIM5 (profiler) 0, de audio-DMA 1. De audio hapert daar niet van: hij heeft een buffer en hoeft alleen binnen het blok
+// klaar te zijn; de USB-interrupt kopieert maar een paar bytes (het echte werk, graph.feed(), gebeurt in de hoofdlus).
+static const IRQn_Type kAudioDma[] = {DMA1_Stream0_IRQn, DMA1_Stream1_IRQn, DMA1_Stream3_IRQn, DMA1_Stream4_IRQn};  // SAI1 A/B, SAI2 A/B
+static void IrqPriorities() {
+    for (IRQn_Type irq : kAudioDma) HAL_NVIC_SetPriority(irq, 1, 0);
+    HAL_NVIC_SetPriority(OTG_FS_IRQn, 0, 0);       // FS_INTERNAL (de USB-poort van de Seed); libDaisy zet hem al op 0
 }
 
 static bool SaveBlob(const uint8_t* blob, size_t len, void*) {
@@ -260,6 +272,7 @@ int main(void)
     hw.seed.usb_handle.Init(UsbHandle::FS_INTERNAL);
     System::Delay(500);
     hw.seed.usb_handle.SetReceiveCallback(UsbRx, UsbHandle::FS_INTERNAL);
+    IrqPriorities();                     // na StartAudio en de USB-init: die zetten hun eigen prioriteit
     
     switch (midi_init_result) {
         case MidiSimple::InitResult::OK: {
@@ -295,7 +308,7 @@ int main(void)
         // MidiSimple::RxResult rx_result = midi_simple.read();
 
         // 1. bytes van de PC (editor) naar de graph
-        while (rxR != rxW) { BootCheck(rxBuf[rxR]); graph.feed(rxBuf[rxR]); rxR = (rxR + 1) % kRx; }
+        while (rxR != rxW) { graph.feed(rxBuf[rxR]); rxR = (rxR + 1) % kRx; }   // BootCheck zit in UsbRx (interrupt)
 
         // 2. MIDI-ontvangst gaat al via de ruwe bytes hierboven; midi_handle() (via MidiSimple::read) zou elk bericht dubbel
         //    of met de running-status-fout doorgeven, dus niet allebei gebruiken.
