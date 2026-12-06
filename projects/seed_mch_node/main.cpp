@@ -225,6 +225,12 @@ int main(void)
     graph.init(FSR);
     graph.setWriter(UsbWrite);
     graph.setSaver(SaveBlob);
+    // klok voor de profiler ('cpu per box' in de editor): de DWT-cyclusteller van de Cortex-M7, 1 tik per CPU-cyclus
+    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+    DWT->LAR = 0xC5ACCE55;
+    DWT->CYCCNT = 0;
+    DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+    graph.setClock([]() -> uint32_t { return DWT->CYCCNT; }, System::GetSysClkFreq());
     if (s.len > 0 && s.len <= sizeof s.data) graph.deserialize(s.data, s.len);
 
     hw.seed.usb_handle.Init(UsbHandle::FS_INTERNAL);
