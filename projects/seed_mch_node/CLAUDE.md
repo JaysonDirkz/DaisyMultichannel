@@ -68,8 +68,16 @@ Changes to `NodeGraph.*` affect this firmware directly.
 
 ## Runtime architecture (`main.cpp`)
 
-**Audio interrupt:** `AudioCallback` only calls `graph.process(in, out, size)` and times it with `System::GetTick()` differences into
-`graph.stats.max_load_us` (the editor shows this as cpu%). Nothing else may run there.
+**Audio interrupt:** `AudioCallback` calls `graph.process(in, out, size)` and times it with `System::GetTick()` differences into
+`graph.stats.max_load_us` (the editor shows this as cpu%). A block that computes longer than it lasts counts as an overrun
+(`graph.stats.overruns`, cleared after each STATS). What happens then depends on `ovlMode`, set at runtime with `overload.py 0..3`:
+0 = plain overload (main loop, editor and MIDI stall; default after boot), 1 = skip the next block with silence, 2 = skip it and repeat
+the previous block, 3 = half speed (process half the samples, each played twice: octave down, half tempo) until it fits again.
+In 1–3 the main loop keeps running, so the editor and MIDI keep working while only the patch stutters.
+Nothing else may run in the callback.
+
+**Interrupt priorities:** `IrqPriorities()` puts the audio DMA (DMA1 streams 0/1/3/4) at 1 and USB (OTG_FS) at 0, so `UsbRx` (and
+`BootCheck` in it) still runs when the audio interrupt eats all the time.
 
 **Profiler:** `ProfInit()` sets up TIM5 at 19997 Hz (not a multiple of the 1 kHz block rate) and `graph.setProfiler(ProfTimer)`.
 When the editor's "cpu per box" checkbox is on, `ProfTimer(true)` lowers the audio DMA IRQs (DMA1 streams 0/1/3/4) to priority 1,
@@ -107,7 +115,8 @@ and a big part (buffers and large DaisySP objects). `-DNG_POOL_SDRAM` (Makefile 
 - `main.cpp`: app (see above).
 - `bootloader.py`: used by `make flash`. Sends `0x00 "DXC-BOOTLOADER" 0x00` to the Daisy's USB port (VID/PID 0483:5740). `BootCheck()` in `main.cpp`
   recognises it (an invalid COBS frame, so the editor never sends it) and calls `System::ResetToBootloader(DAISY_INFINITE_TIMEOUT)`.
-  This is deliberately outside DaisyVizz. It fails if the editor has the port open.
+  This is deliberately outside DaisyVizz. It fails if the editor has the port open. Its `send()` is shared with `overload.py`.
+- `overload.py 0..3`: sends `0x00 "DXC-OVL<n>" 0x00` and so picks the overload mode (see the audio interrupt above). Editor must be closed.
 - `patch.json`: a patch saved by the editor (format `version: 2`, nodes with `uid/type/args/pos`). Load it in the editor. It is not used in the build.
 
 ## Conventions

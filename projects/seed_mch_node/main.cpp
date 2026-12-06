@@ -41,22 +41,26 @@ static void UsbRx(uint8_t* buf, uint32_t* len) {
   }
 }
 
-// ---- naar de bootloader via USB (los van DaisyVizz) -------------------------------------------------------------
-// `make flash` (bootloader.py) stuurt 0x00 "DXC-BOOTLOADER" 0x00. Dat is geen geldig COBS-frame (de eerste byte 'D' belooft 67
-// bytes zonder nul), dus de editor stuurt het nooit. De graph krijgt de bytes ook en weigert het frame; daarna springt de Daisy
-// naar de bootloader en blijft daar (geen 2-secondenvenster) tot er geflasht is.
-static const char kBootMagic[] = "DXC-BOOTLOADER";
-static int bootMatch = -1;                       // aantal overeenkomende tekens sinds de laatste 0x00; -1 = geen kandidaat
+// ---- eigen USB-commando's (los van DaisyVizz) ---------------------------------------------------------------------
+// 0x00 "DXC-..." 0x00: geen geldig COBS-frame (de eerste byte 'D' belooft 67 bytes zonder nul), dus de editor stuurt het nooit.
+// De graph krijgt de bytes ook en weigert het frame.
+//   "DXC-BOOTLOADER"  (bootloader.py, `make flash`): naar de bootloader, zonder tijdslimiet tot er geflasht is
+//   "DXC-OVL0".."3"   (overload.py): wat de audio doet als de patch te zwaar is, zie AudioCallback
+static volatile uint8_t ovlMode = 0;            // 0 = gewoon overbelast, 1 = stilte, 2 = herhalen, 3 = halve snelheid
+static char cmdBuf[16];
+static int cmdLen = -1;                          // tekens sinds de laatste 0x00; -1 = geen kandidaat (te lang)
 
 static void BootCheck(uint8_t b) {
-  constexpr int kLen = sizeof kBootMagic - 1;
   if (b == 0) {
-    if (bootMatch == kLen) System::ResetToBootloader(System::BootloaderMode::DAISY_INFINITE_TIMEOUT);
-    bootMatch = 0;
-  } else if (bootMatch >= 0 && bootMatch < kLen && b == (uint8_t)kBootMagic[bootMatch]) {
-    bootMatch++;
+    if (cmdLen == 14 && !memcmp(cmdBuf, "DXC-BOOTLOADER", 14))
+      System::ResetToBootloader(System::BootloaderMode::DAISY_INFINITE_TIMEOUT);
+    if (cmdLen == 8 && !memcmp(cmdBuf, "DXC-OVL", 7) && cmdBuf[7] >= '0' && cmdBuf[7] <= '3')
+      ovlMode = (uint8_t)(cmdBuf[7] - '0');
+    cmdLen = 0;
+  } else if (cmdLen >= 0 && cmdLen < (int)sizeof cmdBuf) {
+    cmdBuf[cmdLen++] = (char)b;
   } else {
-    bootMatch = -1;
+    cmdLen = -1;
   }
 }
 
@@ -114,16 +118,56 @@ static bool SaveBlob(const uint8_t* blob, size_t len, void*) {
 }
 
 
+// Overbelasting: een blok dat langer rekent dan het duurt (te laat). Wat er dan gebeurt hangt af van ovlMode (overload.py):
+//   0  gewoon doorgaan: de patch hapert rafelig, de hoofdlus (editor, MIDI, waarden) ligt stil zolang het duurt
+//   1  het volgende blok overslaan en stilte geven: de patch hakkelt, de hoofdlus krijgt dat blok de tijd
+//   2  idem, maar het vorige blok herhalen in plaats van stilte (gestotter/gezoem)
+//   3  halve snelheid: de patch rekent de helft van de samples en elke sample klinkt twee keer (octaaf lager, half tempo) tot hij
+//      weer op volle snelheid past; kost de helft, dus tot ~200% belasting blijft alles werken
+// Elk te laat blok telt als overrun (de editor kleurt de statusregel dan rood).
+static float holdOut[10][BS];                    // ovlMode 2: het laatste blok
+static float halfIn[10][BS], halfOut[10][BS];    // ovlMode 3
+static bool late = false, half = false;
+
 void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, size_t size)
 {
   // rekentijd van dit blok meten, zodat de editor het cpu-percentage kan tonen (graph.stats.max_load_us wordt na elk STATS-bericht gewist)
   // Met de ruwe timerstand: het verschil klopt ook als de 32-bit teller overloopt (elke ~18 s). Met System::GetUs() niet:
   // dat is de stand gedeeld door een getal, en over de overloop gaf dat af en toe 65535 us.
   static const uint32_t ticksPerUs = System::GetTickFreq() / 1000000;
+  const uint8_t mode = size <= BS ? ovlMode : 0;
+  const uint32_t blockUs = (uint32_t)(size * 1000000.f / FSR);
+  if (late && (mode == 1 || mode == 2)) {        // vorige blok was te laat: dit blok niet rekenen, de hoofdlus krijgt de tijd
+    late = false;
+    for (int c = 0; c < 10; c++)
+      for (size_t i = 0; i < size; i++) out[c][i] = mode == 2 ? holdOut[c][i] : 0.f;
+    return;
+  }
+  if (mode != 3) half = false;
   const uint32_t t0 = System::GetTick();
-  graph.process(in, out, size);
+  if (half) {
+    const size_t h = (size + 1) / 2;
+    const float* hi[10]; float* ho[10];
+    for (int c = 0; c < 10; c++) {
+      for (size_t i = 0; i < h; i++) halfIn[c][i] = in[c][2 * i];
+      hi[c] = halfIn[c]; ho[c] = halfOut[c];
+    }
+    graph.process(hi, ho, h);
+    for (int c = 0; c < 10; c++)
+      for (size_t i = 0; i < size; i++) out[c][i] = halfOut[c][i / 2];
+  } else {
+    graph.process(in, out, size);
+  }
   const uint32_t us = (System::GetTick() - t0) / ticksPerUs;
   if (us > graph.stats.max_load_us) graph.stats.max_load_us = us > 65535 ? 65535 : (uint16_t)us;
+  late = us > blockUs;
+  if (late) graph.stats.overruns++;
+  if (mode == 2)
+    for (int c = 0; c < 10; c++) memcpy(holdOut[c], out[c], size * sizeof(float));
+  if (mode == 3) {
+    if (!half && late) half = true;                          // te zwaar: halve snelheid
+    else if (half && 2 * us < blockUs * 95 / 100) half = false;   // op volle snelheid zou het weer passen
+  }
 }
 
 void midi_handle(MidiSimple::RxResult rx_result) {

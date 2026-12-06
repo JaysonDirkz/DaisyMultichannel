@@ -12,31 +12,40 @@ TRIES = 6                                    # pogingen om de poort te openen, 0
 DAISY = (0x0483, 0x5740)                     # VID/PID van de USB-CDC-poort van de Daisy (libDaisy)
 
 
-def main():
+def send(magic, what, name="bootloader.py"):
+    """Stuur `magic` naar elke draaiende Daisy. True als het lukte. Ook gebruikt door overload.py."""
     try:
         from serial import Serial
         from serial.tools import list_ports
     except ImportError:
-        print("bootloader.py: pyserial ontbreekt (pip install pyserial); druk zelf op RESET")
-        return
+        print(f"{name}: pyserial ontbreekt (pip install pyserial)")
+        return False
     ports = [p.device for p in list_ports.comports() if (p.vid, p.pid) == DAISY]
     if not ports:
-        print("bootloader.py: geen draaiende Daisy gevonden; druk op RESET (of hij staat al in de bootloader)")
-        return
+        print(f"{name}: geen draaiende Daisy gevonden")
+        return False
+    ok = False
     for dev in ports:
         # Kort na het opstarten weigert Windows de poort soms een keer ("apparaat werkt niet"): een paar keer opnieuw proberen.
         for attempt in range(TRIES):
             try:
                 with Serial(dev, 115200, timeout=1, write_timeout=1) as s:
-                    s.write(MAGIC)
+                    s.write(magic)
                     s.flush()
-                print(f"bootloader.py: {dev} naar de bootloader gestuurd")
+                print(f"{name}: {dev} {what}")
+                ok = True
                 break
             except Exception as e:            # noqa: BLE001  bezet (editor open?) of weg
                 if attempt == TRIES - 1:
-                    print(f"bootloader.py: {dev} lukt niet ({e}); sluit de editor of druk op RESET")
+                    print(f"{name}: {dev} lukt niet ({e}); sluit de editor")
                 else:
                     time.sleep(0.5)
+    return ok
+
+
+def main():
+    if not send(MAGIC, "naar de bootloader gestuurd"):
+        print("bootloader.py: druk zelf op RESET (of hij staat al in de bootloader)")
     time.sleep(0.5)
 
 
