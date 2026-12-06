@@ -71,8 +71,11 @@ Changes to `NodeGraph.*` affect this firmware directly.
 **Audio interrupt:** `AudioCallback` only calls `graph.process(in, out, size)` and times it with `System::GetTick()` differences into
 `graph.stats.max_load_us` (the editor shows this as cpu%). Nothing else may run there.
 
-**Profiler clock:** `main()` enables the Cortex-M7 DWT cycle counter and passes it to `graph.setClock(..., System::GetSysClkFreq())`.
-With that, the editor's "cpu per box" checkbox shows each box's share of a block (DaisyVizz protocol 16).
+**Profiler:** `ProfInit()` sets up TIM5 at 19997 Hz (not a multiple of the 1 kHz block rate) and `graph.setProfiler(ProfTimer)`.
+When the editor's "cpu per box" checkbox is on, `ProfTimer(true)` lowers the audio DMA IRQs (DMA1 streams 0/1/3/4) to priority 1,
+gives TIM5 priority 0 and starts it; each tick calls `graph.profileSample()`. Off restores everything (audio DMA back to 0).
+The period must be given to `TimerHandle::Init`: with auto-reload preload, a later `SetPeriod` only applies after the first overflow (~18 s).
+Measured with patch.json: about +2% cpu while on, 0 while off (DaisyVizz protocol 16).
 
 **Main loop**, in order:
 1. Raw MIDI bytes: drain `midi_simple.ring_receive` (filled by the UART DMA idle callback `rx_idle_callback`)

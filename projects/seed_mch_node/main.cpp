@@ -68,6 +68,31 @@ struct Saved {
 };
 static PersistentStorage<Saved> storage(hw.seed.qspi);
 
+// Profiler ('cpu per box' in de editor): TIM5 neemt ~20000 keer per seconde een steekproef van de instructie die nu draait.
+// 19997 Hz: geen veelvoud van de bloksnelheid (1 kHz), anders valt elke steekproef steeds op dezelfde plek in het blok.
+// Om process() te kunnen onderbreken moet TIM5 boven de audio-DMA staan; libDaisy geeft die prioriteit 0 (de hoogste). Alleen zolang
+// de profiler aan staat zakt de audio-DMA naar 1 en krijgt TIM5 0; bij uit gaat alles terug zoals het was.
+static TimerHandle profTim;
+static const IRQn_Type kAudioDma[] = {DMA1_Stream0_IRQn, DMA1_Stream1_IRQn, DMA1_Stream3_IRQn, DMA1_Stream4_IRQn};  // SAI1 A/B, SAI2 A/B
+static void ProfTick(void*) { graph.profileSample(); }
+static void ProfTimer(bool on) {
+    if (!on) profTim.Stop();
+    for (IRQn_Type irq : kAudioDma) HAL_NVIC_SetPriority(irq, on ? 1 : 0, 0);
+    HAL_NVIC_SetPriority(TIM5_IRQn, on ? 0 : 0x0f, 0);
+    if (on) profTim.Start();
+}
+static void ProfInit() {
+    TimerHandle::Config tc;
+    tc.periph     = TimerHandle::Config::Peripheral::TIM_5;
+    tc.dir        = TimerHandle::Config::CounterDir::UP;
+    tc.enable_irq = true;
+    // de periode meteen bij Init: met auto-reload-preload gaat een latere SetPeriod pas in na de eerste overloop (2^32 tikken, ~18 s)
+    tc.period     = System::GetPClk1Freq() * 2 / 19997 - 1;   // TIM5 tikt op 2x PCLK1 (zoals TimerHandle::GetFreq)
+    profTim.Init(tc);                              // nog niet gestart
+    profTim.SetCallback(ProfTick);
+    graph.setProfiler(ProfTimer);
+}
+
 static bool SaveBlob(const uint8_t* blob, size_t len, void*) {
   Saved& s = storage.GetSettings();
   s.len = (uint32_t)len;
@@ -225,12 +250,7 @@ int main(void)
     graph.init(FSR);
     graph.setWriter(UsbWrite);
     graph.setSaver(SaveBlob);
-    // klok voor de profiler ('cpu per box' in de editor): de DWT-cyclusteller van de Cortex-M7, 1 tik per CPU-cyclus
-    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
-    DWT->LAR = 0xC5ACCE55;
-    DWT->CYCCNT = 0;
-    DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
-    graph.setClock([]() -> uint32_t { return DWT->CYCCNT; }, System::GetSysClkFreq());
+    ProfInit();                          // profiler ('cpu per box'): TIM5, start pas als de editor hem aanzet
     if (s.len > 0 && s.len <= sizeof s.data) graph.deserialize(s.data, s.len);
 
     hw.seed.usb_handle.Init(UsbHandle::FS_INTERNAL);
