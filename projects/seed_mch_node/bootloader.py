@@ -8,6 +8,7 @@ import sys
 import time
 
 MAGIC = b"\x00DXC-BOOTLOADER\x00"
+TRIES = 6                                    # pogingen om de poort te openen, 0,5 s ertussen
 DAISY = (0x0483, 0x5740)                     # VID/PID van de USB-CDC-poort van de Daisy (libDaisy)
 
 
@@ -23,13 +24,19 @@ def main():
         print("bootloader.py: geen draaiende Daisy gevonden; druk op RESET (of hij staat al in de bootloader)")
         return
     for dev in ports:
-        try:
-            with Serial(dev, 115200, timeout=1, write_timeout=1) as s:
-                s.write(MAGIC)
-                s.flush()
-            print(f"bootloader.py: {dev} naar de bootloader gestuurd")
-        except Exception as e:                # noqa: BLE001  bezet (editor open?) of weg
-            print(f"bootloader.py: {dev} lukt niet ({e}); sluit de editor of druk op RESET")
+        # Kort na het opstarten weigert Windows de poort soms een keer ("apparaat werkt niet"): een paar keer opnieuw proberen.
+        for attempt in range(TRIES):
+            try:
+                with Serial(dev, 115200, timeout=1, write_timeout=1) as s:
+                    s.write(MAGIC)
+                    s.flush()
+                print(f"bootloader.py: {dev} naar de bootloader gestuurd")
+                break
+            except Exception as e:            # noqa: BLE001  bezet (editor open?) of weg
+                if attempt == TRIES - 1:
+                    print(f"bootloader.py: {dev} lukt niet ({e}); sluit de editor of druk op RESET")
+                else:
+                    time.sleep(0.5)
     time.sleep(0.5)
 
 
