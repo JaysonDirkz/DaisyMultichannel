@@ -80,9 +80,12 @@ static bool SaveBlob(const uint8_t* blob, size_t len, void*) {
 void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, size_t size)
 {
   // rekentijd van dit blok meten, zodat de editor het cpu-percentage kan tonen (graph.stats.max_load_us wordt na elk STATS-bericht gewist)
-  const uint32_t t0 = System::GetUs();
+  // Met de ruwe timerstand: het verschil klopt ook als de 32-bit teller overloopt (elke ~18 s). Met System::GetUs() niet:
+  // dat is de stand gedeeld door een getal, en over de overloop gaf dat af en toe 65535 us.
+  static const uint32_t ticksPerUs = System::GetTickFreq() / 1000000;
+  const uint32_t t0 = System::GetTick();
   graph.process(in, out, size);
-  const uint32_t us = System::GetUs() - t0;
+  const uint32_t us = (System::GetTick() - t0) / ticksPerUs;
   if (us > graph.stats.max_load_us) graph.stats.max_load_us = us > 65535 ? 65535 : (uint16_t)us;
 }
 
@@ -205,7 +208,7 @@ static void rx_idle_callback(
 
 int main(void)
 {
-	hw.Init(); //this inits seed
+	hw.Init(true); // 480 MHz (boost)
     // bool wait_until_serial_monitor_connect = false;
     // hw.seed.StartLog(wait_until_serial_monitor_connect);
 

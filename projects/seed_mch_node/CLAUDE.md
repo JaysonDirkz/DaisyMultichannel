@@ -61,7 +61,8 @@ Changes to `NodeGraph.*` affect this firmware directly.
 - Audio callback channels: `in/out[0..1]` = onboard Seed codec (SAI1), `in/out[2..9]` = DXC Mother codecs (SAI2).
   That gives 10 in and 10 out, which matches NodeGraph's `io.adc`/`io.dac` = 10 in `nodes.json`. If you change the channel count,
   change both.
-- Block size 48, sample rate 48 kHz (`BS`, `SR`/`FSR` in `main.cpp`).
+- Block size 48, sample rate 48 kHz (`BS`, `SR`/`FSR` in `main.cpp`). The CPU runs at 480 MHz: `hw.Init(true)` (`DaisyDxcMother::Init(bool boost)`
+  in the libDaisy fork; the other projects keep the default 400 MHz).
 - MIDI: UART5, TX = D6, RX = D5. On a successful init it sends SysEx `F0 'DXCinit' F7`.
 - The LED blinks at 1 Hz as a heartbeat (`led_process`).
 
