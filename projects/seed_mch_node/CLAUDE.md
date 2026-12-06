@@ -71,13 +71,16 @@ Changes to `NodeGraph.*` affect this firmware directly.
 **Audio interrupt:** `AudioCallback` calls `graph.process(in, out, size)` and times it with `System::GetTick()` differences into
 `graph.stats.max_load_us` (the editor shows this as cpu%). A block that computes longer than it lasts counts as an overrun
 (`graph.stats.overruns`, cleared after each STATS). What happens then depends on `ovlMode`, set at runtime with `overload.py 0..3`:
-0 = plain overload (main loop, editor and MIDI stall; default after boot), 1 = skip the next block with silence, 2 = skip it and repeat
-the previous block, 3 = half speed (process half the samples, each played twice: octave down, half tempo) until it fits again.
-In 1–3 the main loop keeps running, so the editor and MIDI keep working while only the patch stutters.
+0 = keep processing (ragged; default after boot), 1 = skip the next block with silence, 2 = skip it and repeat the previous block,
+3 = half speed (process half the samples, each played twice: octave down, half tempo) until it fits again. Modes 0 and 3 skip a block
+after 4 late ones in a row. Every skip lasts until the main loop has done one full round (`mainTick`), so in all modes the editor keeps
+working (slowly) and removing a box recovers everything, MIDI included. Tested on the Daisy up to 40 ladders (~300%).
 Nothing else may run in the callback.
 
 **Interrupt priorities:** `IrqPriorities()` puts the audio DMA (DMA1 streams 0/1/3/4) at 1 and USB (OTG_FS) at 0, so `UsbRx` (and
-`BootCheck` in it) still runs when the audio interrupt eats all the time.
+`BootCheck` in it) still runs when the audio interrupt eats all the time. It must run **before** `StartAudio`: audio starts before USB,
+and with equal priority the audio interrupt disturbed USB enumeration. About 1 in 3 boots then failed (Windows code 10, often a port
+without serial number, e.g. COM10). Measured with `boottest.py`: 20/20 resets and 5/5 flashes OK after the fix.
 
 **Profiler:** `ProfInit()` sets up TIM5 at 19997 Hz (not a multiple of the 1 kHz block rate) and `graph.setProfiler(ProfTimer)`.
 When the editor's "cpu per box" checkbox is on, `ProfTimer(true)` lowers the audio DMA IRQs (DMA1 streams 0/1/3/4) to priority 1,
@@ -116,6 +119,8 @@ and a big part (buffers and large DaisySP objects). `-DNG_POOL_SDRAM` (Makefile 
 - `bootloader.py`: used by `make flash`. Sends `0x00 "DXC-BOOTLOADER" 0x00` to the Daisy's USB port (VID/PID 0483:5740). `BootCheck()` in `main.cpp`
   recognises it (an invalid COBS frame, so the editor never sends it) and calls `System::ResetToBootloader(DAISY_INFINITE_TIMEOUT)`.
   This is deliberately outside DaisyVizz. It fails if the editor has the port open. Its `send()` is shared with `overload.py`.
+- `boottest.py reset N` / `boottest.py flash N`: restarts the Daisy N times (`0x00 "DXC-RESET" 0x00` = like the RESET button, or
+  `make flash`) and checks that the port opens and answers PING each time. Stops at the first failure (then press RESET).
 - `overload.py 0..3`: sends `0x00 "DXC-OVL<n>" 0x00` and so picks the overload mode (see the audio interrupt above). Editor must be closed.
 - `patch.json`: a patch saved by the editor (format `version: 2`, nodes with `uid/type/args/pos`). Load it in the editor. It is not used in the build.
 

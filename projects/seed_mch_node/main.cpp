@@ -46,6 +46,7 @@ static void UsbRx(uint8_t* buf, uint32_t* len) {
 // De graph krijgt de bytes ook en weigert het frame.
 //   "DXC-BOOTLOADER"  (bootloader.py, `make flash`): naar de bootloader, zonder tijdslimiet tot er geflasht is
 //   "DXC-OVL0".."3"   (overload.py): wat de audio doet als de patch te zwaar is, zie AudioCallback
+//   "DXC-RESET"       (boottest.py): herstarten, net als de RESET-knop (via de bootloader)
 static volatile uint8_t ovlMode = 0;            // 0 = gewoon overbelast, 1 = stilte, 2 = herhalen, 3 = halve snelheid
 static char cmdBuf[16];
 static int cmdLen = -1;                          // tekens sinds de laatste 0x00; -1 = geen kandidaat (te lang)
@@ -54,6 +55,7 @@ static void BootCheck(uint8_t b) {
   if (b == 0) {
     if (cmdLen == 14 && !memcmp(cmdBuf, "DXC-BOOTLOADER", 14))
       System::ResetToBootloader(System::BootloaderMode::DAISY_INFINITE_TIMEOUT);
+    if (cmdLen == 9 && !memcmp(cmdBuf, "DXC-RESET", 9)) NVIC_SystemReset();
     if (cmdLen == 8 && !memcmp(cmdBuf, "DXC-OVL", 7) && cmdBuf[7] >= '0' && cmdBuf[7] <= '3')
       ovlMode = (uint8_t)(cmdBuf[7] - '0');
     cmdLen = 0;
@@ -119,15 +121,21 @@ static bool SaveBlob(const uint8_t* blob, size_t len, void*) {
 
 
 // Overbelasting: een blok dat langer rekent dan het duurt (te laat). Wat er dan gebeurt hangt af van ovlMode (overload.py):
-//   0  gewoon doorgaan: de patch hapert rafelig, de hoofdlus (editor, MIDI, waarden) ligt stil zolang het duurt
-//   1  het volgende blok overslaan en stilte geven: de patch hakkelt, de hoofdlus krijgt dat blok de tijd
+//   0  gewoon doorgaan: de patch hapert rafelig; na 4 te late blokken op rij wordt er een overgeslagen (de uitgang blijft
+//      zoals hij was, dus een oud stuk), zodat de hoofdlus af en toe tijd krijgt
+//   1  na elk te laat blok het volgende overslaan en stilte geven: de patch hakkelt
 //   2  idem, maar het vorige blok herhalen in plaats van stilte (gestotter/gezoem)
 //   3  halve snelheid: de patch rekent de helft van de samples en elke sample klinkt twee keer (octaaf lager, half tempo) tot hij
-//      weer op volle snelheid past; kost de helft, dus tot ~200% belasting blijft alles werken
-// Elk te laat blok telt als overrun (de editor kleurt de statusregel dan rood).
+//      weer op volle snelheid past; is ook dat te laat (> ~200%), dan zoals 0
+// In alle modi blijft de hoofdlus dus draaien (soms traag): de editor blijft werken, en haal je een box weg dan herstelt alles,
+// ook MIDI (wat tijdens de overbelasting binnenkwam kan deels verloren zijn). Elk te laat blok telt als overrun.
+static constexpr int kLateRun = 4;               // modus 0/3: zoveel te late blokken op rij, dan een overslaan
 static float holdOut[10][BS];                    // ovlMode 2: het laatste blok
 static float halfIn[10][BS], halfOut[10][BS];    // ovlMode 3
 static bool late = false, half = false;
+static int lateRun = 0;                          // te late blokken op rij
+static volatile bool mainTick = true;            // de hoofdlus heeft een ronde gedraaid (zet hij zelf aan het eind van elke ronde)
+static bool skipping = false;                    // blokken overslaan tot de hoofdlus een ronde heeft gedraaid
 
 void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, size_t size)
 {
@@ -137,11 +145,17 @@ void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, s
   static const uint32_t ticksPerUs = System::GetTickFreq() / 1000000;
   const uint8_t mode = size <= BS ? ovlMode : 0;
   const uint32_t blockUs = (uint32_t)(size * 1000000.f / FSR);
-  if (late && (mode == 1 || mode == 2)) {        // vorige blok was te laat: dit blok niet rekenen, de hoofdlus krijgt de tijd
-    late = false;
-    for (int c = 0; c < 10; c++)
-      for (size_t i = 0; i < size; i++) out[c][i] = mode == 2 ? holdOut[c][i] : 0.f;
-    return;
+  // Overslaan: na een te laat blok (modus 1/2) of na kLateRun te late blokken op rij (modus 0/3). Daarna blijven overslaan tot de
+  // hoofdlus een hele ronde heeft gedraaid; anders krijgt hij alleen het restje tot de volgende interrupt, en dat is vaak bijna niets.
+  if (!skipping && ((late && (mode == 1 || mode == 2)) || lateRun >= kLateRun)) { skipping = true; mainTick = false; }
+  if (skipping) {
+    if (!mainTick) {
+      if (mode == 1 || mode == 2)                // modus 0/3: de uitgang onaangeroerd laten (een oud stuk klinkt opnieuw)
+        for (int c = 0; c < 10; c++)
+          for (size_t i = 0; i < size; i++) out[c][i] = mode == 2 ? holdOut[c][i] : 0.f;
+      return;
+    }
+    skipping = false; late = false; lateRun = 0;
   }
   if (mode != 3) half = false;
   const uint32_t t0 = System::GetTick();
@@ -162,6 +176,7 @@ void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, s
   if (us > graph.stats.max_load_us) graph.stats.max_load_us = us > 65535 ? 65535 : (uint16_t)us;
   late = us > blockUs;
   if (late) graph.stats.overruns++;
+  lateRun = (late && (mode == 0 || mode == 3)) ? lateRun + 1 : 0;   // modus 1/2 slaan al na elk te laat blok over
   if (mode == 2)
     for (int c = 0; c < 10; c++) memcpy(holdOut[c], out[c], size * sizeof(float));
   if (mode == 3) {
@@ -311,12 +326,15 @@ int main(void)
 
 	hw.SetAudioBlockSize(BS); // number of samples handled per callback
 	hw.SetAudioSampleRate(SAI_SR);
+    // USB boven de audio zetten VOOR de audio start: anders stoort de audio-interrupt (gelijke prioriteit, en bij gelijktijdigheid wint
+    // hij) het aanmelden bij de PC. Dan ontbrak soms het serienummer en weigerde Windows de poort (foutcode 10), ~1 op 3 keer opstarten.
+    IrqPriorities();
 	hw.StartAudio(AudioCallback);         // eerst de audio: die hoeft niet op USB te wachten
 
     hw.seed.usb_handle.Init(UsbHandle::FS_INTERNAL);
     System::Delay(500);
     hw.seed.usb_handle.SetReceiveCallback(UsbRx, UsbHandle::FS_INTERNAL);
-    IrqPriorities();                     // na StartAudio en de USB-init: die zetten hun eigen prioriteit
+    IrqPriorities();                     // nog eens: de USB-init zet OTG_FS zelf (ook op 0, maar zo blijft het kloppen)
     
     switch (midi_init_result) {
         case MidiSimple::InitResult::OK: {
@@ -405,5 +423,6 @@ int main(void)
         }
 
         led_process();
+        mainTick = true;                     // overbelasting: de audio slaat blokken over tot hier (zie AudioCallback)
     }
 }
