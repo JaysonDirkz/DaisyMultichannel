@@ -70,8 +70,9 @@ Changes to `NodeGraph.*` affect this firmware directly.
 
 **Audio interrupt:** `AudioCallback` calls `graph.process(in, out, size)` and times it with `System::GetTick()` differences into
 `graph.stats.max_load_us` (the editor shows this as cpu%). A block that computes longer than it lasts counts as an overrun
-(`graph.stats.overruns`, cleared after each STATS). What happens then depends on `ovlMode`, set at runtime with `overload.py 0..3`:
-0 = keep processing (ragged; default after boot), 1 = skip the next block with silence, 2 = skip it and repeat the previous block,
+(`graph.stats.overruns`, cleared after each STATS). What happens then is picked on the fly in the editor (toolbar list
+"overbelast: ...", DaisyVizz command OVERLOAD, protocol 17; `graph.setOverloadModes(true)` enables it, `graph.overloadMode()` reads it,
+and it is saved with the patch): 0 = keep processing (ragged; default), 1 = skip the next block with silence, 2 = skip it and repeat the previous block,
 3 = half speed (process half the samples, each played twice: octave down, half tempo) until it fits again. Modes 0 and 3 skip a block
 after 4 late ones in a row. Every skip lasts until the main loop has done one full round (`mainTick`), so in all modes the editor keeps
 working (slowly) and removing a box recovers everything, MIDI included. Tested on the Daisy up to 40 ladders (~300%).
@@ -118,10 +119,9 @@ and a big part (buffers and large DaisySP objects). `-DNG_POOL_SDRAM` (Makefile 
 - `main.cpp`: app (see above).
 - `bootloader.py`: used by `make flash`. Sends `0x00 "DXC-BOOTLOADER" 0x00` to the Daisy's USB port (VID/PID 0483:5740). `BootCheck()` in `main.cpp`
   recognises it (an invalid COBS frame, so the editor never sends it) and calls `System::ResetToBootloader(DAISY_INFINITE_TIMEOUT)`.
-  This is deliberately outside DaisyVizz. It fails if the editor has the port open. Its `send()` is shared with `overload.py`.
+  This is deliberately outside DaisyVizz. It fails if the editor has the port open. Its `send()` is shared with `boottest.py`.
 - `boottest.py reset N` / `boottest.py flash N`: restarts the Daisy N times (`0x00 "DXC-RESET" 0x00` = like the RESET button, or
   `make flash`) and checks that the port opens and answers PING each time. Stops at the first failure (then press RESET).
-- `overload.py 0..3`: sends `0x00 "DXC-OVL<n>" 0x00` and so picks the overload mode (see the audio interrupt above). Editor must be closed.
 - `patch.json`: a patch saved by the editor (format `version: 2`, nodes with `uid/type/args/pos`). Load it in the editor. It is not used in the build.
 
 ## Conventions

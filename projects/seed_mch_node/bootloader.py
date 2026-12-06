@@ -13,7 +13,7 @@ DAISY = (0x0483, 0x5740)                     # VID/PID van de USB-CDC-poort van 
 
 
 def send(magic, what, name="bootloader.py"):
-    """Stuur `magic` naar elke draaiende Daisy. True als het lukte. Ook gebruikt door overload.py."""
+    """Stuur `magic` naar elke draaiende Daisy. True als het lukte. Ook gebruikt door boottest.py."""
     try:
         from serial import Serial
         from serial.tools import list_ports

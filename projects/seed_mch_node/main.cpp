@@ -45,9 +45,7 @@ static void UsbRx(uint8_t* buf, uint32_t* len) {
 // 0x00 "DXC-..." 0x00: geen geldig COBS-frame (de eerste byte 'D' belooft 67 bytes zonder nul), dus de editor stuurt het nooit.
 // De graph krijgt de bytes ook en weigert het frame.
 //   "DXC-BOOTLOADER"  (bootloader.py, `make flash`): naar de bootloader, zonder tijdslimiet tot er geflasht is
-//   "DXC-OVL0".."3"   (overload.py): wat de audio doet als de patch te zwaar is, zie AudioCallback
 //   "DXC-RESET"       (boottest.py): herstarten, net als de RESET-knop (via de bootloader)
-static volatile uint8_t ovlMode = 0;            // 0 = gewoon overbelast, 1 = stilte, 2 = herhalen, 3 = halve snelheid
 static char cmdBuf[16];
 static int cmdLen = -1;                          // tekens sinds de laatste 0x00; -1 = geen kandidaat (te lang)
 
@@ -56,8 +54,6 @@ static void BootCheck(uint8_t b) {
     if (cmdLen == 14 && !memcmp(cmdBuf, "DXC-BOOTLOADER", 14))
       System::ResetToBootloader(System::BootloaderMode::DAISY_INFINITE_TIMEOUT);
     if (cmdLen == 9 && !memcmp(cmdBuf, "DXC-RESET", 9)) NVIC_SystemReset();
-    if (cmdLen == 8 && !memcmp(cmdBuf, "DXC-OVL", 7) && cmdBuf[7] >= '0' && cmdBuf[7] <= '3')
-      ovlMode = (uint8_t)(cmdBuf[7] - '0');
     cmdLen = 0;
   } else if (cmdLen >= 0 && cmdLen < (int)sizeof cmdBuf) {
     cmdBuf[cmdLen++] = (char)b;
@@ -120,7 +116,8 @@ static bool SaveBlob(const uint8_t* blob, size_t len, void*) {
 }
 
 
-// Overbelasting: een blok dat langer rekent dan het duurt (te laat). Wat er dan gebeurt hangt af van ovlMode (overload.py):
+// Overbelasting: een blok dat langer rekent dan het duurt (te laat). Wat er dan gebeurt kies je in de editor (keuzelijst
+// 'overbelast: ...', DaisyVizz-commando OVERLOAD; graph.overloadMode(), bewaard met de patch):
 //   0  gewoon doorgaan: de patch hapert rafelig; na 4 te late blokken op rij wordt er een overgeslagen (de uitgang blijft
 //      zoals hij was, dus een oud stuk), zodat de hoofdlus af en toe tijd krijgt
 //   1  na elk te laat blok het volgende overslaan en stilte geven: de patch hakkelt
@@ -130,8 +127,8 @@ static bool SaveBlob(const uint8_t* blob, size_t len, void*) {
 // In alle modi blijft de hoofdlus dus draaien (soms traag): de editor blijft werken, en haal je een box weg dan herstelt alles,
 // ook MIDI (wat tijdens de overbelasting binnenkwam kan deels verloren zijn). Elk te laat blok telt als overrun.
 static constexpr int kLateRun = 4;               // modus 0/3: zoveel te late blokken op rij, dan een overslaan
-static float holdOut[10][BS];                    // ovlMode 2: het laatste blok
-static float halfIn[10][BS], halfOut[10][BS];    // ovlMode 3
+static float holdOut[10][BS];                    // modus 2: het laatste blok
+static float halfIn[10][BS], halfOut[10][BS];    // modus 3
 static bool late = false, half = false;
 static int lateRun = 0;                          // te late blokken op rij
 static volatile bool mainTick = true;            // de hoofdlus heeft een ronde gedraaid (zet hij zelf aan het eind van elke ronde)
@@ -143,7 +140,7 @@ void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, s
   // Met de ruwe timerstand: het verschil klopt ook als de 32-bit teller overloopt (elke ~18 s). Met System::GetUs() niet:
   // dat is de stand gedeeld door een getal, en over de overloop gaf dat af en toe 65535 us.
   static const uint32_t ticksPerUs = System::GetTickFreq() / 1000000;
-  const uint8_t mode = size <= BS ? ovlMode : 0;
+  const uint8_t mode = size <= BS ? graph.overloadMode() : 0;
   const uint32_t blockUs = (uint32_t)(size * 1000000.f / FSR);
   // Overslaan: na een te laat blok (modus 1/2) of na kLateRun te late blokken op rij (modus 0/3). Daarna blijven overslaan tot de
   // hoofdlus een hele ronde heeft gedraaid; anders krijgt hij alleen het restje tot de volgende interrupt, en dat is vaak bijna niets.
@@ -321,6 +318,7 @@ int main(void)
     graph.init(FSR);
     graph.setWriter(UsbWrite);
     graph.setSaver(SaveBlob);
+    graph.setOverloadModes(true);        // de editor kiest wat AudioCallback bij overbelasting doet
     ProfInit();                          // profiler ('cpu per box'): TIM5, start pas als de editor hem aanzet
     if (s.len > 0 && s.len <= sizeof s.data) graph.deserialize(s.data, s.len);
 
