@@ -18,7 +18,7 @@ DEBUG=1 make                  # debug build
 
 - The app runs from SRAM via the **Daisy bootloader** (`APP_TYPE = BOOT_SRAM` in the Makefile). With the DaisySP nodes
   the code is ≈ 161 KB, more than the 128 KB internal flash. The bootloader keeps the app in QSPI from `0x90040000` and
-  copies it to SRAM at boot (it waits ≈ 2 s for DFU first). `make program` (ST-Link to internal flash) and the VS Code tasks
+  copies it to SRAM at boot. `make program-boot` installs the **10 ms** bootloader (`BOOT_BIN` in the Makefile), so the Daisy starts right after a reset; flashing goes through `make flash`. Recovery for an app that hangs at boot: see the comment at `BOOT_BIN`. `make program` (ST-Link to internal flash) and the VS Code tasks
   `program` / `build_and_program` no longer work: libDaisy refuses them for a bootloader app.
 - Linker script: `../../DaisyVizz/core/STM32H750IB_sram_bss.lds` (`LDSCRIPT` in the Makefile). It is stock libDaisy's
   `STM32H750IB_sram.lds` with `.bss` in SRAM instead of DTCM, because the static data (≈ 229 KB) does not fit in the 128 KB DTCM.

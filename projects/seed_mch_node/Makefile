@@ -33,6 +33,10 @@ endif
 # Linkerscript uit DaisyVizz: libDaisy's STM32H750IB_sram.lds, maar met .bss in het SRAM in plaats van het DTCM.
 APP_TYPE = BOOT_SRAM
 LDSCRIPT = $(DAISYVIZZ_DIR)/core/STM32H750IB_sram_bss.lds
+# De bootloader die maar 10 ms op DFU wacht (standaard 2000 ms): de Daisy start na een reset meteen. Flashen gaat met `make flash`
+# (de app zet zichzelf in de bootloader, zonder tijdslimiet). Hangt de app al bij het opstarten, dan: BOOT vasthouden + RESET (ROM-DFU),
+# `make program-boot BOOT_BIN=$(LIBDAISY_DIR)/core/dsy_bootloader_v6_2-intdfu-2000ms.bin`, RESET en binnen 2 s `make program-dfu`.
+BOOT_BIN = $(LIBDAISY_DIR)/core/dsy_bootloader_v6_2-intdfu-10ms.bin
 
 # Core location, and generic Makefile.
 SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core

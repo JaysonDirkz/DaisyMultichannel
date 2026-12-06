@@ -253,13 +253,13 @@ int main(void)
     ProfInit();                          // profiler ('cpu per box'): TIM5, start pas als de editor hem aanzet
     if (s.len > 0 && s.len <= sizeof s.data) graph.deserialize(s.data, s.len);
 
+	hw.SetAudioBlockSize(BS); // number of samples handled per callback
+	hw.SetAudioSampleRate(SAI_SR);
+	hw.StartAudio(AudioCallback);         // eerst de audio: die hoeft niet op USB te wachten
+
     hw.seed.usb_handle.Init(UsbHandle::FS_INTERNAL);
     System::Delay(500);
     hw.seed.usb_handle.SetReceiveCallback(UsbRx, UsbHandle::FS_INTERNAL);
-
-	hw.SetAudioBlockSize(BS); // number of samples handled per callback
-	hw.SetAudioSampleRate(SAI_SR);
-	hw.StartAudio(AudioCallback);
     
     switch (midi_init_result) {
         case MidiSimple::InitResult::OK: {
