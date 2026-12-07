@@ -48,12 +48,47 @@ def chain(kind, n, args):
     return g
 
 
+def echo(n, time):
+    """Een lus door een delay: adc -> + -> delay(time) -> n x '*' -> terug naar +; de delay naar de dac (optie C: per blok)."""
+    g = Graph()
+    a = g.add_node("adc", [0], (0, 0))
+    p = g.add_node("+", [], (0, 40))
+    d = g.add_node("delay", [time], (0, 80))
+    g.connect(a, p, 0)
+    g.connect(p, d, 0)
+    prev = d
+    for i in range(n):
+        m = g.add_node("*", [0.99], (100, 40 * (i + 1)))
+        g.connect(prev, m, 0)
+        prev = m
+    g.connect(prev, p, 1)
+    g.connect(d, g.add_node("dac", [0], (0, 120)), 0)
+    return g
+
+
+def ks(time):
+    """Karplus-achtig: delay(time), dan (x + z(x)) * 0.497 terug naar de ingang."""
+    g = Graph()
+    a = g.add_node("adc", [0], (0, 0))
+    p = g.add_node("+", [], (0, 40))
+    d = g.add_node("delay", [time], (0, 80))
+    z = g.add_node("z", [], (100, 80))
+    s2 = g.add_node("+", [], (100, 120))
+    m = g.add_node("*", [0.497], (100, 160))
+    g.connect(a, p, 0); g.connect(p, d, 0)
+    g.connect(d, z, 0); g.connect(d, s2, 0); g.connect(z, s2, 1); g.connect(s2, m, 0); g.connect(m, p, 1)
+    g.connect(d, g.add_node("dac", [0], (0, 120)), 0)
+    return g
+
+
 def main():
     pong = get_pong()
     patches = [
         ("add100", chain("+", N_ADD, [0.001])),
         ("phasor100", chain("phasor", N_PHASOR, [])),
         ("ladder24", chain("ladder", N_LADDER, [])),
+        ("echo20", echo(20, 4800)),
+        ("ks", ks(109)),
     ]
     pj = os.path.join(HERE, "../patch.json")
     if os.path.exists(pj):
