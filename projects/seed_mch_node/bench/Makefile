@@ -21,7 +21,9 @@ LDSCRIPT = $(DAISYVIZZ_DIR)/core/STM32H750IB_sram_bss.lds
 SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core
 include $(SYSTEM_FILES_DIR)/Makefile
 
-PYTHON ?= python
+# Python voor bootloader.py: de py-launcher van Windows als die er is (in Git Bash is `python` soms de alias naar de
+# Microsoft Store: dan faalt bootloader.py stil en wacht dfu-util eindeloos), anders python. Overschrijven: make flash PYTHON=...
+PYTHON ?= $(if $(wildcard C:/Windows/py.exe),py -3,python)
 flash: all
 	-$(PYTHON) ../bootloader.py
 	dfu-util -w -a 0 -s $(FLASH_ADDRESS):leave -D $(BUILD_DIR)/$(TARGET_BIN) -d ,0483:$(USBPID)
