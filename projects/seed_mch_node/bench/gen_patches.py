@@ -7,7 +7,7 @@ import json, os, sys, time, queue
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "../../../DaisyVizz/editor"))
-from compiler import Graph, Device  # noqa: E402
+from compiler import Graph, Device, TMP_GET, TMP_PUT, ZS  # noqa: E402
 
 N_ADD, N_PHASOR, N_LADDER = 100, 100, 24
 
@@ -60,8 +60,12 @@ def main():
         patches.append(("patch_json", Graph.from_dict(json.load(open(pj, encoding="utf-8")))))
     out = ["// gegenereerd door gen_patches.py: frames voor graph.feed(), per patch", "#pragma once", "#include <stdint.h>", ""]
     table = []
-    for name, g in patches:
+    # elke patch twee keer: met blokken, en als een groot eiland (_isl: de compiler zonder tmp-ops, alles per sample)
+    patches = [(n + sfx, g, isl) for n, g in patches for sfx, isl in (("", False), ("_isl", True))]
+    for name, g, isl in patches:
         dev = Device(); dev.configure(pong)
+        if isl:
+            dev.supported -= {TMP_GET["id"], TMP_PUT["id"], ZS["id"]}
         c = dev.compile(g)
         data = b"".join(dev.frames(c))
         out.append(f"static const uint8_t k_{name}[] = {{")

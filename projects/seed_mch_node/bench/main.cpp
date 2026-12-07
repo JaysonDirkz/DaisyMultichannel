@@ -7,6 +7,7 @@
 #include "daisysp.h"
 #include "NodeGraph.h"
 #include "patches.h"
+#include <stdio.h>
 
 using namespace daisy;
 using namespace daisysp;
@@ -113,7 +114,8 @@ static int BuildVM(uint8_t op, int n) {
 
 // ---- resultaten ----------------------------------------------------------------------------------------------------
 struct Row { const char* name; uint32_t ninstr; Meas m; };
-static Row rows[24];
+static Row rows[96];
+static char names[96][40];
 static int nrows = 0;
 
 static void Add(const char* name, uint32_t ninstr, Meas m) { rows[nrows++] = {name, ninstr, m}; }
@@ -130,13 +132,20 @@ int main() {
   }
 
   Add("leeg (process zonder programma)", 0, Measure([] { graph.process(inP, outP, BS); }));
+  Add("leeg bs1 (48 x process van 1)", 0, Measure([] { for (int o = 0; o < BS; o++) graph.process(inP, outP, 1); }));
   // de echte NodeGraph met elke patch
   for (const BenchPatch& bp : kPatches) {
     graph.init(48000.0f);
     graph.setWriter(Discard);
     graph.feed(bp.data, bp.len);
     for (int i = 0; i < 4; i++) graph.poll(System::GetNow());
-    Add(bp.name, bp.ninstr, Measure([] { graph.process(inP, outP, BS); }));
+    // blokgrootte 48, 4 en 1: zelfde 48 samples, in stukken van bs per process()-aanroep
+    static const int sizes[] = {48, 4, 1};
+    for (int bs : sizes) {
+      static int cur; cur = bs;
+      snprintf(names[nrows], sizeof names[0], "%s bs%d", bp.name, bs);
+      Add(names[nrows], bp.ninstr, Measure([] { for (int o = 0; o < BS; o += cur) graph.process(inP, outP, cur); }));
+    }
   }
   // prototype: blok tegenover per sample, met dezelfde VM
   struct { const char* blk; const char* smp; uint8_t op; int n; } vm[] = {
@@ -162,6 +171,7 @@ int main() {
       hw.PrintLine("BENCH %s | instr %lu | min %lu | gem %lu | per instr-sample x100 %lu | cpu%% x10 %lu", r.name,
                    (unsigned long)r.ninstr, (unsigned long)r.m.min, (unsigned long)r.m.avg, (unsigned long)per,
                    (unsigned long)((uint64_t)r.m.min * 1000 / (480000000 / 48000 * BS)));
+      System::Delay(10);                             // anders raakt de USB-log regels kwijt
     }
     hw.PrintLine("BENCH einde");
   }
