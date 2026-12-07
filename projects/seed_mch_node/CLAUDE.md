@@ -25,7 +25,7 @@ DEBUG=1 make                  # debug build
 - DaisySP nodes: `USE_DAISYSP = 1` in the Makefile (`NodeGraphDaisySP.cpp`, `-DNG_DAISYSP`). `make USE_DAISYSP=0` builds without them
   (the editor then refuses those nodes), but the app type stays `BOOT_SRAM`.
 - libDaisy and DaisySP must be built first (`make` in `../../libDaisy` and `../../DaisySP`, or the task `build_all`).
-- Typical size: SRAM ≈ 91% of 480 KB (code + `.bss`), DTCM ≈ 1%, SDRAM ≈ 60 MB (NodeGraph's big pool).
+- Typical size: SRAM ≈ 93% of 480 KB (code + `.bss`), DTCM ≈ 1%, SDRAM ≈ 60 MB (NodeGraph's big pool).
 - Known warnings: `daisy_dxc_mother.h` uses `inline` variables (C++17) while the build uses `-std=gnu++14`. They're harmless.
 - Debugging: `.vscode/launch.json` (Cortex-Debug, ST-Link/openocd) loads `build/main.elf`. Its pre-launch task is
   `build_all_debug`. Not yet tried with the `BOOT_SRAM` build (the ELF now loads into SRAM, not internal flash).
