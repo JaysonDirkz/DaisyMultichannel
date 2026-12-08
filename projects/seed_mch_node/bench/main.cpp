@@ -9,6 +9,15 @@
 #include "patches.h"
 #include <stdio.h>
 
+// make C_DEFS=-DNG_PAD=n: n bytes opvulling in .text voor alle functies (die in .text.* staan), om te meten hoeveel de plek
+// van de code in het geheugen uitmaakt
+#ifdef NG_PAD
+#define NG_STR2(x) #x
+#define NG_STR(x) NG_STR2(x)
+asm(".section .text\n.global ng_pad\nng_pad: .space " NG_STR(NG_PAD) "\n");
+extern "C" char ng_pad[];                            // gebruikt in main(), anders gooit de linker (--gc-sections) hem weg
+#endif
+
 using namespace daisy;
 using namespace daisysp;
 
@@ -121,6 +130,9 @@ static int nrows = 0;
 static void Add(const char* name, uint32_t ninstr, Meas m) { rows[nrows++] = {name, ninstr, m}; }
 
 int main() {
+#ifdef NG_PAD
+  __asm__ volatile("" ::"r"(ng_pad));
+#endif
   hw.Init(true);                                     // 480 MHz, zoals seed_mch_node
   CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
   DWT->LAR = 0xC5ACCE55;
