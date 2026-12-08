@@ -105,7 +105,7 @@ def main():
     patches = [
         ("add100", chain("+", N_ADD, [0.001])),
         ("phasor100", chain("phasor", N_PHASOR, [])),
-        ("ladder24", chain("ladder", N_LADDER, [])),
+        ("ladder24", chain("dsy.ladder", N_LADDER, [])),
         ("echo20", echo(20, 4800)),
         ("ks", ks(109)),
         ("fb20blk", fb(20, True)),
