@@ -66,6 +66,25 @@ def echo(n, time):
     return g
 
 
+def fb(n, block):
+    """Een lus zonder delay: adc -> + -> n x '*' -> terug naar +; + naar de dac. block: de terugweg is een draad met blokvertraging
+    (optie B: per blok), anders een gewone vertraagde draad (een sample; een eiland)."""
+    g = Graph()
+    a = g.add_node("adc", [0], (0, 0))
+    p = g.add_node("+", [], (0, 40))
+    g.connect(a, p, 0)
+    prev = p
+    for i in range(n):
+        m = g.add_node("*", [0.99], (100, 40 * (i + 1)))
+        g.connect(prev, m, 0)
+        prev = m
+    g.connect(prev, p, 1)
+    if block:
+        g.toggle_block_delay((prev, p, 1))
+    g.connect(p, g.add_node("dac", [0], (0, 120)), 0)
+    return g
+
+
 def ks(time):
     """Karplus-achtig: delay(time), dan (x + z(x)) * 0.497 terug naar de ingang."""
     g = Graph()
@@ -89,6 +108,8 @@ def main():
         ("ladder24", chain("ladder", N_LADDER, [])),
         ("echo20", echo(20, 4800)),
         ("ks", ks(109)),
+        ("fb20blk", fb(20, True)),
+        ("fb20", fb(20, False)),
     ]
     pj = os.path.join(HERE, "../patch.json")
     if os.path.exists(pj):
