@@ -388,6 +388,12 @@ int main(void)
             size_t n = ((msg[0] & 0xF0) == 0xC0 || (msg[0] & 0xF0) == 0xD0) ? 2 : 3;
             midi_simple.send(msg, n);
         }
+        //    en sysex (midi.sysexout / midi.sysexoutbuf): alleen een bericht ophalen als het zeker in de TX-ring past, anders
+        //    blijft het in de graph wachten (en wacht de box tot er weer ruimte is) in plaats van verloren te gaan
+        static uint8_t sysex[ng::NodeGraph::kSysexMax];
+        size_t sn;
+        while (midi_simple.ring_transmit.writable() >= sizeof(sysex) && (sn = graph.sysexOut(sysex, sizeof(sysex))) > 0)
+            midi_simple.sendSysEx(sysex, sn);
 
         // 3. waarden, dump, opslaan, statistieken naar de editor
         graph.poll(System::GetNow());

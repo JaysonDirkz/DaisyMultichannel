@@ -95,6 +95,7 @@ Measured with patch.json: about +2% cpu while on, 0 while off (DaisyVizz protoco
 2. `midi_simple.process()`: since the RX ring is already empty, this effectively only sends one TX byte per loop.
 3. USB-CDC bytes from the editor: `UsbRx` (interrupt) writes to the `rxBuf` ring (4 KB), and the loop sends each byte to `graph.feed()`.
 4. `graph.midiOut()` sends messages to `midi_simple.send()` (2 bytes for 0xC0/0xD0, otherwise 3).
+   Then `graph.sysexOut()` sends sysex to `midi_simple.sendSysEx()`, but only while the TX ring has room for `kSysexMax` bytes (otherwise the message waits in the graph).
 5. `graph.poll(now)` sends values, dumps, saves and stats to the editor.
 
 **Persistence:** `PersistentStorage<Saved>` on QSPI. `graph.setSaver(SaveBlob)` stores the serialized blob (`ng::kBlobMax`).
