@@ -358,7 +358,14 @@ int main(void)
                 raw[n++] = midi_simple.ring_receive.ImmediateRead();
             if (n) graph.midiIn(raw, n);
         }
-        MidiSimple::RxResult rx_result = midi_simple.process();   // de ontvangstring is hierboven al leeg: dit doet alleen nog de TX
+        // Alleen de TX van MidiSimple::process(), niet process() zelf: die leest via read() ook de ontvangstring. Kwamen er tussen
+        // het leeghalen hierboven en process() bytes binnen (UART-interrupt), dan at read() ze op en kreeg de graph ze nooit
+        // (bijv. een noot-uit: de noot bleef ingedrukt, en midi.pitch sprong bij het loslaten van een andere noot terug naar die noot).
+        if (midi_simple.ring_transmit.readable()) {
+            uint8_t tx = midi_simple.ring_transmit.ImmediateRead();
+            midi_simple.uart_handler.BlockingTransmit(&tx, 1, 1);
+        }
+        MidiSimple::RxResult rx_result = MidiSimple::RxResult::OK;
         // toch wel rx ook gaan ringbufferen:
         //  als volgt:
         //      - in while loop schrijf zolang er data binnenkomt naar de ringbuffer.
