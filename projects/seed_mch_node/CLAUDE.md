@@ -70,8 +70,8 @@ Changes to `NodeGraph.*` affect this firmware directly.
 
 **Audio interrupt:** `AudioCallback` calls `graph.process(in, out, size)` and times it with `System::GetTick()` differences into
 `graph.stats.max_load_us` (the editor shows this as cpu%). A block that computes longer than it lasts counts as an overrun
-(`graph.stats.overruns`, cleared after each STATS). What happens then is picked on the fly in the editor (toolbar list
-"overbelast: ...", DaisyVizz command OVERLOAD, protocol 17; `graph.setOverloadModes(true)` enables it, `graph.overloadMode()` reads it,
+(`graph.stats.overruns`, cleared after each STATS). What happens then is picked on the fly in the editor (list
+"overload: ..." in the Device menu, DaisyVizz command OVERLOAD, protocol 17; `graph.setOverloadModes(true)` enables it, `graph.overloadMode()` reads it,
 and it is saved with the patch): 0 = keep processing (ragged; default), 1 = skip the next block with silence, 2 = skip it and repeat the previous block,
 3 = half speed (process half the samples, each played twice: octave down, half tempo) until it fits again. Modes 0 and 3 skip a block
 after 4 late ones in a row. Every skip lasts until the main loop has done one full round (`mainTick`), so in all modes the editor keeps
@@ -84,7 +84,7 @@ and with equal priority the audio interrupt disturbed USB enumeration. About 1 i
 without serial number, e.g. COM10). Measured with `boottest.py`: 20/20 resets and 5/5 flashes OK after the fix.
 
 **Profiler:** `ProfInit()` sets up TIM5 at 19997 Hz (not a multiple of the 1 kHz block rate) and `graph.setProfiler(ProfTimer)`.
-When the editor's "cpu per box" checkbox is on, `ProfTimer(true)` lowers the audio DMA IRQs (DMA1 streams 0/1/3/4) to priority 1,
+When the editor's "CPU per Box" checkbox (View menu) is on, `ProfTimer(true)` lowers the audio DMA IRQs (DMA1 streams 0/1/3/4) to priority 1,
 gives TIM5 priority 0 and starts it; each tick calls `graph.profileSample()`. Off restores everything (audio DMA back to 0).
 The period must be given to `TimerHandle::Init`: with auto-reload preload, a later `SetPeriod` only applies after the first overflow (~18 s).
 Measured with patch.json: about +2% cpu while on, 0 while off (DaisyVizz protocol 16).
