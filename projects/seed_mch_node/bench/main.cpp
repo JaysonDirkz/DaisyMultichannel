@@ -123,8 +123,8 @@ static int BuildVM(uint8_t op, int n) {
 
 // ---- resultaten ----------------------------------------------------------------------------------------------------
 struct Row { const char* name; uint32_t ninstr; Meas m; };
-static Row rows[96];
-static char names[96][40];
+static Row rows[160];
+static char names[160][40];
 static int nrows = 0;
 
 static void Add(const char* name, uint32_t ninstr, Meas m) { rows[nrows++] = {name, ninstr, m}; }
@@ -152,8 +152,7 @@ int main() {
     graph.feed(bp.data, bp.len);
     for (int i = 0; i < 4; i++) graph.poll(System::GetNow());
     // blokgrootte 48, 4 en 1: zelfde 48 samples, in stukken van bs per process()-aanroep
-    static const int sizes[] = {48, 4, 1};
-    for (int bs : sizes) {
+    for (int bs : kSizes) {
       static int cur; cur = bs;
       snprintf(names[nrows], sizeof names[0], "%s bs%d", bp.name, bs);
       Add(names[nrows], bp.ninstr, Measure([] { for (int o = 0; o < BS; o += cur) graph.process(inP, outP, cur); }));

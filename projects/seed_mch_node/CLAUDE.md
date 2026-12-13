@@ -125,7 +125,8 @@ and a big part (buffers and large DaisySP objects). `-DNG_POOL_SDRAM` (Makefile 
   `make flash`) and checks that the port opens and answers PING each time. Stops at the first failure (then press RESET).
 - `bench/`: benchmark firmware for the NodeGraph interpreter. `python bench/run.py` (editor closed) builds and flashes it, prints cycles
   per instruction per sample for test patches (`gen_patches.py`: 100× `+`, 100× `phasor`, 24× `ladder`, patch.json) and for a block-execution
-  prototype, then flashes the normal firmware back (`--keep` leaves the benchmark on). `pong.json` is the Daisy's PONG for the compiler;
+  prototype, then flashes the normal firmware back (`--keep` leaves the benchmark on). `--ops`: a chain of 16 per audio node type
+  instead (block and island), to measure the execution core per type. `pong.json` is the Daisy's PONG for the compiler;
   delete it to fetch a fresh one (normal firmware must be running). Results are in DaisyVizz `DESIGN.md`.
 - `patch.json`: a patch saved by the editor (format `version: 2`, nodes with `uid/type/args/pos`). Load it in the editor. It is not used in the build.
 

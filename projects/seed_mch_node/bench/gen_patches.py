@@ -7,7 +7,7 @@ import json, os, sys, time, queue
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "../../../DaisyVizz/editor"))
-from compiler import Graph, Device, TMP_GET, TMP_PUT, ZS  # noqa: E402
+from compiler import Graph, Device, TMP_GET, TMP_PUT, ZS, LOOKUP, max_args  # noqa: E402
 
 N_ADD, N_PHASOR, N_LADDER = 100, 100, 24
 
@@ -100,9 +100,39 @@ def ks(time):
     return g
 
 
+# --ops: per audionode een keten van N_OP (blok en eiland), om de uitvoerkern per node te meten
+N_OP = 16
+OPS = [("+", [0.001]), ("-", [0.001]), ("*", [0.999]), ("/", [1.001]), ("%", [0.7]), ("neg", []), ("abs", []),
+       ("==", [0.3]), ("!=", [0.3]), ("<", [0.3]), (">", [0.3]), ("<=", [0.3]), (">=", [0.3]), ("&&", [1.0]), ("||", [0.0]),
+       ("!", []), ("&", [3.0]), ("|", [1.0]), ("^", [1.0]), ("~", []), ("<<", [1.0]), (">>", [1.0]), ("?", [0.2, 0.4]),
+       ("min", [0.5]), ("max", [0.1]), ("clip", [0.0, 1.0]), ("wrap", [0.0, 1.0]), ("fold", [0.0, 1.0]),
+       ("map", [0.0, 1.0, 0.0, 2.0]), ("slide", [10.0, 10.0]), ("z", []), ("delta", []), ("change", []),
+       ("counter", [0.0, 10.0]), ("acc", [0.0, 1.0]), ("latch", []), ("phasor", []), ("lfo", []), ("sin", []),
+       ("mtof", []), ("sah", [0.5]), ("posdelta", [0.0, 1.0]), ("negdelta", [0.0, 1.0]), ("s2ms", []), ("ms2s", []),
+       ("ms2hz", []), ("hz2ms", []), ("s2hz", []), ("hz2s", []), ("read", ["t"]), ("write", ["t"])]
+
+
+def op_chain(kind, args):
+    g = Graph()
+    if kind in ("read", "write"):
+        g.add_node("buffer", ["t", 256.0], (200, 0))
+    prev = g.add_node("adc", [0], (0, 0))
+    for i in range(N_OP):
+        b = g.add_node(kind, list(args)[:max_args(LOOKUP[kind])], (0, 40 * (i + 1)))   # wat niet als argument kan: standaardwaarde
+        g.connect(prev, b, 0)
+        prev = b
+    g.connect(prev, g.add_node("dac", [0], (0, 40 * (N_OP + 1))), 0)
+    return g
+
+
 def main():
     pong = get_pong()
-    patches = [
+    if "--ops" in sys.argv:
+        patches = [(f"op {k}", op_chain(k, a)) for k, a in OPS]
+        sizes = [48]
+    else:
+        sizes = [48, 4, 1]
+    patches = patches if "--ops" in sys.argv else [
         ("add100", chain("+", N_ADD, [0.001])),
         ("phasor100", chain("phasor", N_PHASOR, [])),
         ("ladder24", chain("dsy.ladder", N_LADDER, [])),
@@ -113,7 +143,8 @@ def main():
     ]
     pj = os.path.join(HERE, "../patch.json")
     if os.path.exists(pj):
-        patches.append(("patch_json", Graph.from_dict(json.load(open(pj, encoding="utf-8")))))
+        if "--ops" not in sys.argv:
+            patches.append(("patch_json", Graph.from_dict(json.load(open(pj, encoding="utf-8")))))
     out = ["// gegenereerd door gen_patches.py: frames voor graph.feed(), per patch", "#pragma once", "#include <stdint.h>", ""]
     table = []
     # elke patch twee keer: met blokken, en als een groot eiland (_isl: de compiler zonder tmp-ops, alles per sample)
@@ -124,14 +155,16 @@ def main():
             dev.supported -= {TMP_GET["id"], TMP_PUT["id"], ZS["id"]}
         c = dev.compile(g)
         data = b"".join(dev.frames(c))
-        out.append(f"static const uint8_t k_{name}[] = {{")
+        cname = "".join(ch if ch.isalnum() else f"_{ord(ch)}" for ch in name)
+        out.append(f"static const uint8_t k_{cname}[] = {{")
         for i in range(0, len(data), 24):
             out.append("  " + ", ".join(str(x) for x in data[i:i + 24]) + ",")
         out.append("};")
-        table.append(f'  {{"{name}", k_{name}, sizeof k_{name}, {len(c.offsets)}}},')
+        table.append(f'  {{"{name}", k_{cname}, sizeof k_{cname}, {len(c.offsets)}}},')
         print(f"{name}: {len(data)} bytes, {len(c.offsets)} instructies, programma {len(c.program)} bytes")
     out += ["", "struct BenchPatch { const char* name; const uint8_t* data; uint32_t len; uint32_t ninstr; };",
-            "static const BenchPatch kPatches[] = {"] + table + ["};", ""]
+            "static const BenchPatch kPatches[] = {"] + table + ["};",
+            f"static const int kSizes[] = {{{', '.join(map(str, sizes))}}};", ""]
     open(os.path.join(HERE, "patches.h"), "w").write("\n".join(out))
 
 

@@ -3,6 +3,7 @@
     python run.py            bouwen, flashen, meten, gewone firmware terug
     python run.py --keep     de benchmark laten staan
     python run.py --align "..."  extra compileropties, bijv. "-falign-loops=8 -falign-jumps=8"
+    python run.py --ops      per audionode een keten van 16 (blok en eiland), om de uitvoerkern per node te meten
     python run.py --pad N    alle code N bytes verder in het geheugen (meten hoeveel de plek uitmaakt; zie NG_PAD in main.cpp)
 """
 import os, subprocess, sys, time
@@ -49,6 +50,7 @@ def read_bench():
 def main():
     # patches.h opnieuw maken met de bewaarde PONG (de compiler kan veranderd zijn); zonder pong.json: van de Daisy halen
     args = ["--cached"] if os.path.exists(os.path.join(HERE, "pong.json")) else []
+    args += ["--ops"] if "--ops" in sys.argv else []
     subprocess.run([PY, os.path.join(HERE, "gen_patches.py"), *args], cwd=HERE, check=True)
     pad = [f"PAD={sys.argv[sys.argv.index('--pad') + 1]}"] if "--pad" in sys.argv else []
     if "--align" in sys.argv:                          # --align "-falign-loops=8 ...": extra compileropties (alles opnieuw bouwen)
