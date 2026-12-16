@@ -18,6 +18,7 @@ JASONDSP_DIR = ../../JasonDSP/
 
 # Add header search path
 C_INCLUDES += -I$(DAISYVIZZ_DIR)/core
+C_INCLUDES += -I$(DAISYVIZZ_DIR)/platform/daisy
 C_INCLUDES += -I$(JASONDSP_DIR)
 
 # DaisySP-nodes (osc, svf, adsr, drums, effecten, ...): bouw eerst DaisySP (make in DAISYSP_DIR).
