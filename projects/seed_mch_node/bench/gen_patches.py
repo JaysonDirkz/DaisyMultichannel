@@ -125,8 +125,48 @@ def op_chain(kind, args):
     return g
 
 
+# --krate: modulatie naar een doel, audio-rate tegenover een nagebootste control-rate (c-rate):
+#   audio:  lfo -> map -> doel (alles per sample)
+#   csmooth: knob -> map (blokdeel) -> slide 48 (per sample, smoothing naar audio) -> doel; de bench zet de knob elk blok op een
+#           nieuwe waarde, zoals een c-rate-lfo die een keer per blok rekent
+#   cstep:  knob -> map -> doel (geen smoothing: trapjes per blok; ter vergelijking)
+#   ccost:  N x (lfo -> map), een keer per blok met process(1): wat de c-rate-lfo en -map zelf per blok kosten
+N_VOICE = 8
+
+
+def krate(target, mode):
+    g = Graph()
+    a = g.add_node("adc", [0], (0, 0))
+    knobs = []
+    for i in range(N_VOICE):
+        x = 200 * i
+        lo, hi = (200.0, 5000.0) if target == "ladder" else (0.0, 1.0)
+        if mode in ("audio", "ccost"):
+            src = g.add_node("lfo", [0.5 + 0.1 * i], (x, 40))
+        else:
+            src = g.add_node("knob", [0.0, 1.0], (x, 40))
+            knobs.append(src)
+        m = g.add_node("map", [0.0, 1.0, lo, hi], (x, 80))
+        g.connect(src, m, 0)
+        mod = m
+        if mode == "csmooth":
+            mod = g.add_node("slide", [48.0, 48.0], (x, 120))
+            g.connect(m, mod, 0)
+        if mode == "ccost":
+            g.connect(mod, g.add_node("dac", [i], (x, 200)), 0)
+            continue
+        t = g.add_node("dsy.ladder" if target == "ladder" else "*", [], (x, 160))
+        g.connect(a, t, 0)
+        g.connect(mod, t, 1)
+        g.connect(t, g.add_node("dac", [i], (x, 200)), 0)
+    return g, knobs
+
+
 def main():
     pong = get_pong()
+    if "--krate" in sys.argv:
+        out_krate(pong)
+        return
     if "--ops" in sys.argv:
         patches = [(f"op {k}", op_chain(k, a)) for k, a in OPS]
         sizes = [48]
@@ -160,12 +200,52 @@ def main():
         for i in range(0, len(data), 24):
             out.append("  " + ", ".join(str(x) for x in data[i:i + 24]) + ",")
         out.append("};")
-        table.append(f'  {{"{name}", k_{cname}, sizeof k_{cname}, {len(c.offsets)}}},')
+        table.append(f'  {{"{name}", k_{cname}, sizeof k_{cname}, {len(c.offsets)}, {{0}}, 0, 0, -1}},')
         print(f"{name}: {len(data)} bytes, {len(c.offsets)} instructies, programma {len(c.program)} bytes")
-    out += ["", "struct BenchPatch { const char* name; const uint8_t* data; uint32_t len; uint32_t ninstr; };",
-            "static const BenchPatch kPatches[] = {"] + table + ["};",
+    write_h(out, table, sizes)
+
+
+HDR = ("struct BenchPatch { const char* name; const uint8_t* data; uint32_t len; uint32_t ninstr;"
+       " uint16_t knobs[8]; uint8_t nknob; uint8_t once; int16_t probe; };")
+
+
+def write_h(out, table, sizes):
+    out += ["", HDR, "static const BenchPatch kPatches[] = {"] + table + ["};",
             f"static const int kSizes[] = {{{', '.join(map(str, sizes))}}};", ""]
     open(os.path.join(HERE, "patches.h"), "w").write("\n".join(out))
+
+
+def out_krate(pong):
+    out = ["// gegenereerd door gen_patches.py --krate", "#pragma once", "#include <stdint.h>", ""]
+    table = []
+    for target in ("ladder", "vca"):
+        for mode in ("audio", "csmooth", "cstep", "ccost"):
+            if mode == "ccost" and target == "vca":
+                continue
+            g, knobs = krate(target, mode)
+            dev = Device(); dev.configure(pong)
+            c = dev.compile(g)
+            data = b"".join(dev.frames(c))
+            name = "ccost" if mode == "ccost" else f"{target}_{mode}"
+            kc = [c.out_cell[u] for u in knobs]
+            # probe: de uitgangscel van de eerste map (om te zien dat de knob echt doorkomt)
+            maps = [u for u, n in g.nodes.items() if LOOKUP_NAME(n["type"]) == "map"]
+            probe = c.out_cell[min(maps)] if maps else -1
+            out.append(f"static const uint8_t k_{name}[] = {{")
+            for i in range(0, len(data), 24):
+                out.append("  " + ", ".join(str(x) for x in data[i:i + 24]) + ",")
+            out.append("};")
+            ks = ", ".join(map(str, kc + [0] * (8 - len(kc))))
+            table.append(f'  {{"{name}", k_{name}, sizeof k_{name}, {len(c.offsets)}, {{{ks}}}, {len(kc)}, '
+                         f'{1 if mode == "ccost" else 0}, {probe}}},')
+            print(f"{name}: {len(c.offsets)} instructies (blokdeel {c.ctrl_len} bytes), knobs {kc}, probe {probe}")
+    write_h(out, table, [48])
+
+
+def LOOKUP_NAME(type_id):
+    for k, v in LOOKUP.items():
+        if v["id"] == type_id:
+            return v["name"]
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@
     python run.py            bouwen, flashen, meten, gewone firmware terug
     python run.py --keep     de benchmark laten staan
     python run.py --align "..."  extra compileropties, bijv. "-falign-loops=8 -falign-jumps=8"
+    python run.py --krate    modulatie: audio-rate tegenover nagebootste control-rate met smoothing (zie gen_patches.py)
     python run.py --ops      per audionode een keten van 16 (blok en eiland), om de uitvoerkern per node te meten
     python run.py --pad N    alle code N bytes verder in het geheugen (meten hoeveel de plek uitmaakt; zie NG_PAD in main.cpp)
 """
@@ -50,7 +51,7 @@ def read_bench():
 def main():
     # patches.h opnieuw maken met de bewaarde PONG (de compiler kan veranderd zijn); zonder pong.json: van de Daisy halen
     args = ["--cached"] if os.path.exists(os.path.join(HERE, "pong.json")) else []
-    args += ["--ops"] if "--ops" in sys.argv else []
+    args += [a for a in ("--ops", "--krate") if a in sys.argv]
     subprocess.run([PY, os.path.join(HERE, "gen_patches.py"), *args], cwd=HERE, check=True)
     pad = [f"PAD={sys.argv[sys.argv.index('--pad') + 1]}"] if "--pad" in sys.argv else []
     if "--align" in sys.argv:                          # --align "-falign-loops=8 ...": extra compileropties (alles opnieuw bouwen)
@@ -60,14 +61,15 @@ def main():
     make(HERE, *pad)
     make(HERE, "flash", *pad)
     txt = read_bench()
-    for line in txt.replace("BENCH ", "\nBENCH ").splitlines():
+    for line in txt.replace("$$", "").replace("BENCH ", "\nBENCH ").splitlines():
         if not line.strip():
             continue
         p = [x.strip() for x in line.replace("BENCH ", "", 1).split("|")]
         if len(p) < 5:
             print(line.strip()); continue
         per = int(p[4].split()[-1]) / 100
-        print(f"{p[0]:<32} {p[2]:<14} {per:7.2f} cycli/instr-sample  cpu {int(p[5].split()[-1]) / 10:5.1f}%")
+        extra = f"  probe {int(p[6].split()[-1]) / 1000:g}" if len(p) > 6 and "--krate" in sys.argv else ""
+        print(f"{p[0]:<32} {p[2]:<14} {per:7.2f} cycli/instr-sample  cpu {int(p[5].split()[-1]) / 10:5.1f}%{extra}")
     if "--keep" not in sys.argv:
         make(os.path.join(HERE, ".."), "flash")
         print("gewone firmware teruggezet")
