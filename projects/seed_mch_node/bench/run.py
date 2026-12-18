@@ -67,8 +67,13 @@ def main():
         p = [x.strip() for x in line.replace("BENCH ", "", 1).split("|")]
         if len(p) < 5:
             print(line.strip()); continue
-        per = int(p[4].split()[-1]) / 100
-        extra = f"  probe {int(p[6].split()[-1]) / 1000:g}" if len(p) > 6 and "--krate" in sys.argv else ""
+        try:
+            per = int(p[4].split()[-1]) / 100
+            int(p[5].split()[-1])
+        except ValueError:                             # afgekapte regel (USB-log)
+            print(line.strip()); continue
+        q = p[6].split()[-1] if len(p) > 6 else ""
+        extra = f"  probe {int(q) / 1000:g}" if q.lstrip("-").isdigit() and "--krate" in sys.argv else ""
         print(f"{p[0]:<32} {p[2]:<14} {per:7.2f} cycli/instr-sample  cpu {int(p[5].split()[-1]) / 10:5.1f}%{extra}")
     if "--keep" not in sys.argv:
         make(os.path.join(HERE, ".."), "flash")

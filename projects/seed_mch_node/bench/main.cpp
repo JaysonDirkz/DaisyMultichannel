@@ -69,7 +69,7 @@ static Meas Measure(F f) {
 }
 
 // ---- prototype: mini-VM ----------------------------------------------------------------------------------------------
-enum : uint8_t { B_ADDK, B_PHASOR, B_LADDER };
+enum : uint8_t { B_ADDK, B_PHASOR, B_LADDER, B_SLIDE, B_RAMP };
 struct BIns { uint8_t op; float* d; const float* a; float k; float st[2]; LadderFilter* lad; float cache[5]; };
 
 static constexpr int NMAX = 100;
@@ -94,6 +94,21 @@ static void __attribute__((noinline)) RunVM(BIns* p, int n, int off, int cnt) {
           ph = t; d[s] = t;
         }
         p->st[0] = ph; p->st[1] = c;
+        break;
+      }
+      case B_SLIDE: {                           // zoals NG_SLIDE: y += (x - y) / sl, doel een keer per stuk
+        const float x = p->k + a[0], sl = 48.0f;
+        float y = p->st[0];
+        for (int s = 0; s < cnt; s++) { if (x == y) y = x; else y += (x - y) / sl; d[s] = y; }
+        p->st[0] = y;
+        break;
+      }
+      case B_RAMP: {                            // lineair van de vorige naar de nieuwe waarde over het stuk: y += stap
+        const float x = p->k + a[0];
+        float y = p->st[0];
+        const float stp = (x - y) * (1.0f / (float)cnt);
+        for (int s = 0; s < cnt; s++) { y += stp; d[s] = y; }
+        p->st[0] = x;
         break;
       }
       case B_LADDER: {
@@ -160,8 +175,10 @@ int main() {
       snprintf(names[nrows], sizeof names[0], "%s", bp.name);
       Add(names[nrows], bp.ninstr, Measure([] {
         static float kv = 0.0f;
+        const float prev = kv;
         kv += 0.001f; if (kv > 1.0f) kv -= 1.0f;
-        for (int k = 0; k < cp->nknob; k++) graph.setCell(cp->knobs[k], kv);
+        // pairs (ramp): knobs om en om nieuwe waarde en die van het vorige blok
+        for (int k = 0; k < cp->nknob; k++) graph.setCell(cp->knobs[k], (cp->pairs && (k & 1)) ? prev : kv);
         graph.process(inP, outP, cp->once ? 1 : BS);
       }));
       if (bp.probe >= 0) probe[nrows - 1] = graph.cell(bp.probe);
@@ -179,6 +196,8 @@ int main() {
     {"proto add100 blok", "proto add100 sample", B_ADDK, 100},
     {"proto phasor100 blok", "proto phasor100 sample", B_PHASOR, 100},
     {"proto ladder24 blok", "proto ladder24 sample", B_LADDER, 24},
+    {"proto slide100 blok", "proto slide100 sample", B_SLIDE, 100},
+    {"proto ramp100 blok", "proto ramp100 sample", B_RAMP, 100},
   };
   for (auto& v : vm) {
     static int n; n = BuildVM(v.op, v.n);

@@ -130,6 +130,9 @@ def op_chain(kind, args):
 #   csmooth: knob -> map (blokdeel) -> slide 48 (per sample, smoothing naar audio) -> doel; de bench zet de knob elk blok op een
 #           nieuwe waarde, zoals een c-rate-lfo die een keer per blok rekent
 #   cstep:  knob -> map -> doel (geen smoothing: trapjes per blok; ter vergelijking)
+#   cramp:  lineaire ramp als smoothing: knob t (nieuwe waarde) en knob p (die van het vorige blok) -> map (blokdeel), d = t - p
+#           (blokdeel), dan per sample p + d * r -> doel; r = adc 1 (een buffer die niets kost: de ramp 0..1 zelf maakt een echte
+#           ramp-node met y += stap, hier telt alleen het rekenwerk per sample, * en +)
 #   ccost:  N x (lfo -> map), een keer per blok met process(1): wat de c-rate-lfo en -map zelf per blok kosten
 N_VOICE = 8
 
@@ -137,10 +140,29 @@ N_VOICE = 8
 def krate(target, mode):
     g = Graph()
     a = g.add_node("adc", [0], (0, 0))
+    r = g.add_node("adc", [1], (100, 0))
     knobs = []
     for i in range(N_VOICE):
         x = 200 * i
         lo, hi = (200.0, 5000.0) if target == "ladder" else (0.0, 1.0)
+        if mode == "cramp":
+            kt = g.add_node("knob", [0.0, 1.0], (x, 40))
+            kp = g.add_node("knob", [0.0, 1.0], (x + 60, 40))
+            knobs += [kt, kp]
+            mt = g.add_node("map", [0.0, 1.0, lo, hi], (x, 80))
+            mp = g.add_node("map", [0.0, 1.0, lo, hi], (x + 60, 80))
+            g.connect(kt, mt, 0); g.connect(kp, mp, 0)
+            d = g.add_node("-", [], (x, 100))
+            g.connect(mt, d, 0); g.connect(mp, d, 1)
+            mul = g.add_node("*", [], (x, 120))
+            g.connect(d, mul, 0); g.connect(r, mul, 1)
+            mod = g.add_node("+", [], (x, 140))
+            g.connect(mul, mod, 0); g.connect(mp, mod, 1)
+            t = g.add_node("dsy.ladder" if target == "ladder" else "*", [], (x, 160))
+            g.connect(a, t, 0)
+            g.connect(mod, t, 1)
+            g.connect(t, g.add_node("dac", [i], (x, 200)), 0)
+            continue
         if mode in ("audio", "ccost"):
             src = g.add_node("lfo", [0.5 + 0.1 * i], (x, 40))
         else:
@@ -200,13 +222,13 @@ def main():
         for i in range(0, len(data), 24):
             out.append("  " + ", ".join(str(x) for x in data[i:i + 24]) + ",")
         out.append("};")
-        table.append(f'  {{"{name}", k_{cname}, sizeof k_{cname}, {len(c.offsets)}, {{0}}, 0, 0, -1}},')
+        table.append(f'  {{"{name}", k_{cname}, sizeof k_{cname}, {len(c.offsets)}, {{0}}, 0, 0, -1, 0}},')
         print(f"{name}: {len(data)} bytes, {len(c.offsets)} instructies, programma {len(c.program)} bytes")
     write_h(out, table, sizes)
 
 
 HDR = ("struct BenchPatch { const char* name; const uint8_t* data; uint32_t len; uint32_t ninstr;"
-       " uint16_t knobs[8]; uint8_t nknob; uint8_t once; int16_t probe; };")
+       " uint16_t knobs[16]; uint8_t nknob; uint8_t once; int16_t probe; uint8_t pairs; };")
 
 
 def write_h(out, table, sizes):
@@ -219,7 +241,7 @@ def out_krate(pong):
     out = ["// gegenereerd door gen_patches.py --krate", "#pragma once", "#include <stdint.h>", ""]
     table = []
     for target in ("ladder", "vca"):
-        for mode in ("audio", "csmooth", "cstep", "ccost"):
+        for mode in ("audio", "csmooth", "cramp", "cstep", "ccost"):
             if mode == "ccost" and target == "vca":
                 continue
             g, knobs = krate(target, mode)
@@ -235,9 +257,9 @@ def out_krate(pong):
             for i in range(0, len(data), 24):
                 out.append("  " + ", ".join(str(x) for x in data[i:i + 24]) + ",")
             out.append("};")
-            ks = ", ".join(map(str, kc + [0] * (8 - len(kc))))
+            ks = ", ".join(map(str, kc + [0] * (16 - len(kc))))
             table.append(f'  {{"{name}", k_{name}, sizeof k_{name}, {len(c.offsets)}, {{{ks}}}, {len(kc)}, '
-                         f'{1 if mode == "ccost" else 0}, {probe}}},')
+                         f'{1 if mode == "ccost" else 0}, {probe}, {1 if mode == "cramp" else 0}}},')
             print(f"{name}: {len(c.offsets)} instructies (blokdeel {c.ctrl_len} bytes), knobs {kc}, probe {probe}")
     write_h(out, table, [48])
 
