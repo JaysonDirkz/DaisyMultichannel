@@ -171,14 +171,18 @@ int main() {
     // --krate: knobs elk blok op een nieuwe waarde (een nagebootste c-rate-lfo); once: een process() van 1 sample per blok
     // (wat een c-rate-box per blok kost)
     static const BenchPatch* cp; cp = &bp;
-    if (bp.nknob || bp.once) {
+    if (bp.nknob || bp.once || bp.pulse) {
       snprintf(names[nrows], sizeof names[0], "%s", bp.name);
       Add(names[nrows], bp.ninstr, Measure([] {
         static float kv = 0.0f;
         const float prev = kv;
         kv += 0.001f; if (kv > 1.0f) kv -= 1.0f;
         // pairs (ramp): knobs om en om nieuwe waarde en die van het vorige blok
-        for (int k = 0; k < cp->nknob; k++) graph.setCell(cp->knobs[k], (cp->pairs && (k & 1)) ? prev : kv);
+        // pulse (--seq): de knob is een metro, de eerste helft van elke periode (in blokken) 1
+        static uint32_t blk = 0;
+        const float gate = cp->pulse && (blk++ % cp->pulse) < cp->pulse / 2u ? 1.0f : 0.0f;
+        for (int k = 0; k < cp->nknob; k++)
+          graph.setCell(cp->knobs[k], cp->pulse ? gate : (cp->pairs && (k & 1)) ? prev : kv);
         graph.process(inP, outP, cp->once ? 1 : BS);
       }));
       if (bp.probe >= 0) probe[nrows - 1] = graph.cell(bp.probe);

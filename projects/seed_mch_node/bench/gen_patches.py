@@ -8,6 +8,7 @@ import json, os, sys, time, queue
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "../../../DaisyVizz/editor"))
 from compiler import Graph, Device, TMP_GET, TMP_PUT, ZS, LOOKUP, max_args  # noqa: E402
+from nodespec import CTRL_PURE  # noqa: E402
 
 N_ADD, N_PHASOR, N_LADDER = 100, 100, 24
 
@@ -189,6 +190,9 @@ def main():
     if "--krate" in sys.argv:
         out_krate(pong)
         return
+    if "--seq" in sys.argv:
+        out_seq(pong)
+        return
     if "--ops" in sys.argv:
         patches = [(f"op {k}", op_chain(k, a)) for k, a in OPS]
         sizes = [48]
@@ -222,13 +226,13 @@ def main():
         for i in range(0, len(data), 24):
             out.append("  " + ", ".join(str(x) for x in data[i:i + 24]) + ",")
         out.append("};")
-        table.append(f'  {{"{name}", k_{cname}, sizeof k_{cname}, {len(c.offsets)}, {{0}}, 0, 0, -1, 0}},')
+        table.append(f'  {{"{name}", k_{cname}, sizeof k_{cname}, {len(c.offsets)}, {{0}}, 0, 0, -1, 0, 0}},')
         print(f"{name}: {len(data)} bytes, {len(c.offsets)} instructies, programma {len(c.program)} bytes")
     write_h(out, table, sizes)
 
 
 HDR = ("struct BenchPatch { const char* name; const uint8_t* data; uint32_t len; uint32_t ninstr;"
-       " uint16_t knobs[16]; uint8_t nknob; uint8_t once; int16_t probe; uint8_t pairs; };")
+       " uint16_t knobs[16]; uint8_t nknob; uint8_t once; int16_t probe; uint8_t pairs; uint16_t pulse; };")
 
 
 def write_h(out, table, sizes):
@@ -259,8 +263,59 @@ def out_krate(pong):
             out.append("};")
             ks = ", ".join(map(str, kc + [0] * (16 - len(kc))))
             table.append(f'  {{"{name}", k_{name}, sizeof k_{name}, {len(c.offsets)}, {{{ks}}}, {len(kc)}, '
-                         f'{1 if mode == "ccost" else 0}, {probe}, {1 if mode == "cramp" else 0}}},')
+                         f'{1 if mode == "ccost" else 0}, {probe}, {1 if mode == "cramp" else 0}, 0}},')
             print(f"{name}: {len(c.offsets)} instructies (blokdeel {c.ctrl_len} bytes), knobs {kc}, probe {probe}")
+    write_h(out, table, [48])
+
+
+# --seq: ../sequencer/sequencer.json zoals hij is, tegenover dezelfde patch met de metro (subpatcher: phasor, alles erachter per
+# sample) vervangen door een knob die de bench in tempo aan en uit zet (een block-rate metro: de keten erachter gaat naar het
+# blokdeel), plus wat die metro zelf een keer per blok kost (alleen nrpn -> * -> map -> metro, process(1))
+SEQ_METRO, SEQ_COUNTER, SEQ_PERIOD = 202, 203, 20     # periode in blokken (bench: eerste helft hoog)
+SEQ_EVENT = {"counter", "sah", "latch", "mc.==", "mc.split", "midi.sysexout"}
+
+
+def out_seq(pong):
+    out = ["// gegenereerd door gen_patches.py --seq", "#pragma once", "#include <stdint.h>", ""]
+    table = []
+    path = os.path.join(HERE, "../sequencer/sequencer.json")
+    for mode in ("audio", "block", "metro"):
+        g = Graph.from_dict(json.load(open(path, encoding="utf-8")))
+        knobs, pulse, once = [], 0, 0
+        if mode == "block":
+            outs = [l for l in g.links if l[0] == SEQ_METRO]
+            k = g.add_node("knob", [0.0, 1.0], (0, 0))
+            g.remove_node(SEQ_METRO)
+            for l in outs:
+                g.connect(k, l[1], l[2])
+            knobs, pulse = [k], SEQ_PERIOD
+        elif mode == "metro":
+            keep = {56, 68, 59, SEQ_METRO}
+            for u in list(g.nodes):
+                if u not in keep:
+                    g.remove_node(u)
+            g.connect(SEQ_METRO, g.add_node("dac", [0], (0, 0)), 0)
+            once = 1
+        dev = Device(); dev.configure(pong)
+        # block: de compiler zet ook de nodes met toestand die op gebeurtenissen reageren in het blokdeel (nagebootst: hun ingangen
+        # veranderen dan alleen op een blokgrens, dus een keer per blok rekenen geeft hetzelfde)
+        extra = SEQ_EVENT - CTRL_PURE if mode == "block" else set()
+        CTRL_PURE.update(extra)
+        try:
+            c = dev.compile(g)
+        finally:
+            CTRL_PURE.difference_update(extra)
+        data = b"".join(dev.frames(c))
+        name = f"seq_{mode}"
+        kc = [c.out_cell[u] for u in knobs]
+        probe = c.out_cell.get(SEQ_COUNTER, c.out_cell.get(SEQ_METRO, -1))
+        out.append(f"static const uint8_t k_{name}[] = {{")
+        for i in range(0, len(data), 24):
+            out.append("  " + ", ".join(str(x) for x in data[i:i + 24]) + ",")
+        out.append("};")
+        ks = ", ".join(map(str, kc + [0] * (16 - len(kc))))
+        table.append(f'  {{"{name}", k_{name}, sizeof k_{name}, {len(c.offsets)}, {{{ks}}}, {len(kc)}, {once}, {probe}, 0, {pulse}}},')
+        print(f"{name}: {len(c.offsets)} instructies (blokdeel {c.ctrl_len} bytes), knobs {kc}, probe {probe}")
     write_h(out, table, [48])
 
 

@@ -134,7 +134,8 @@ and a big part (buffers and large DaisySP objects). `-DNG_POOL_SDRAM` (Makefile 
   per instruction per sample for test patches (`gen_patches.py`: 100× `+`, 100× `phasor`, 24× `ladder`, patch.json) and for a block-execution
   prototype, then flashes the normal firmware back (`--keep` leaves the benchmark on). `--ops`: a chain of 16 per audio node type
   instead (block and island), to measure the execution core per type. `--krate`: modulation (lfo -> map -> ladder/VCA) at audio
-  rate against an emulated control rate with smoothing. `pong.json` is the Daisy's PONG for the compiler;
+  rate against an emulated control rate with smoothing. `--seq`: `sequencer/sequencer.json` as is against an emulated block-rate
+  metro. `pong.json` is the Daisy's PONG for the compiler;
   delete it to fetch a fresh one (normal firmware must be running). Results are in DaisyVizz `DESIGN.md`.
 - `patch.json`: a patch saved by the editor (format `version: 2`, nodes with `uid/type/args/pos`). Load it in the editor. It is not used in the build.
 
