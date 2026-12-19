@@ -279,7 +279,7 @@ def out_seq(pong):
     out = ["// gegenereerd door gen_patches.py --seq", "#pragma once", "#include <stdint.h>", ""]
     table = []
     path = os.path.join(HERE, "../sequencer/sequencer.json")
-    for mode in ("audio", "block", "metro"):
+    for mode in ("audio", "block", "forced", "metro"):
         g = Graph.from_dict(json.load(open(path, encoding="utf-8")))
         knobs, pulse, once = [], 0, 0
         if mode == "block":
@@ -289,6 +289,8 @@ def out_seq(pong):
             for l in outs:
                 g.connect(k, l[1], l[2])
             knobs, pulse = [k], SEQ_PERIOD
+        elif mode == "forced":                     # de metro-subpatch met de hand block-rate (rate "block"): echte compiler, geen nabootsing
+            g.nodes[SEQ_METRO]["rate"] = "block"
         elif mode == "metro":
             keep = {56, 68, 59, SEQ_METRO}
             for u in list(g.nodes):
