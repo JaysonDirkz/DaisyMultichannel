@@ -1,0 +1,118 @@
+{
+ "version": 2,
+ "nodes": [
+  {
+   "uid": 319,
+   "type": "adc",
+   "args": [
+    0.0
+   ],
+   "pos": [
+    314.0,
+    77.0
+   ]
+  },
+  {
+   "uid": 320,
+   "type": "dac",
+   "args": [
+    0.0
+   ],
+   "pos": [
+    268.0,
+    241.0
+   ]
+  },
+  {
+   "uid": 321,
+   "type": "patcher",
+   "args": [
+    "rara"
+   ],
+   "pos": [
+    299.0,
+    150.0
+   ],
+   "synced": "6140898d7a4ca625",
+   "sub": {
+    "version": 2,
+    "nodes": [
+     {
+      "uid": 1,
+      "type": "inlet",
+      "args": [
+       0.0
+      ],
+      "pos": [
+       20,
+       10
+      ]
+     },
+     {
+      "uid": 2,
+      "type": "change",
+      "args": [],
+      "pos": [
+       20,
+       70
+      ]
+     },
+     {
+      "uid": 3,
+      "type": "delta",
+      "args": [],
+      "pos": [
+       20.0,
+       120.0
+      ]
+     },
+     {
+      "uid": 4,
+      "type": "outlet",
+      "args": [
+       0.0
+      ],
+      "pos": [
+       20,
+       170
+      ]
+     }
+    ],
+    "links": [
+     [
+      1,
+      2,
+      0
+     ],
+     [
+      2,
+      3,
+      0
+     ],
+     [
+      3,
+      4,
+      0
+     ]
+    ],
+    "outlets": [],
+    "fixed_delays": []
+   }
+  }
+ ],
+ "links": [
+  [
+   319,
+   321,
+   0
+  ],
+  [
+   321,
+   320,
+   0
+  ]
+ ],
+ "outlets": [],
+ "fixed_delays": [],
+ "update_hz": 10
+}

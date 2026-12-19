@@ -1,0 +1,68 @@
+{
+ "subpatch": 1,
+ "name": "rara",
+ "graph": {
+  "version": 2,
+  "nodes": [
+   {
+    "uid": 1,
+    "type": "inlet",
+    "args": [
+     0.0
+    ],
+    "pos": [
+     20,
+     10
+    ]
+   },
+   {
+    "uid": 2,
+    "type": "change",
+    "args": [],
+    "pos": [
+     20,
+     70
+    ]
+   },
+   {
+    "uid": 3,
+    "type": "delta",
+    "args": [],
+    "pos": [
+     20.0,
+     120.0
+    ]
+   },
+   {
+    "uid": 4,
+    "type": "outlet",
+    "args": [
+     0.0
+    ],
+    "pos": [
+     20,
+     170
+    ]
+   }
+  ],
+  "links": [
+   [
+    1,
+    2,
+    0
+   ],
+   [
+    2,
+    3,
+    0
+   ],
+   [
+    3,
+    4,
+    0
+   ]
+  ],
+  "outlets": [],
+  "fixed_delays": []
+ }
+}
