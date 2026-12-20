@@ -4,11 +4,11 @@ TARGET = main
 # Sources
 CPP_SOURCES = \
 	main.cpp \
-	../../Direk/core/NodeGraph.cpp
+	../../Direk/core/Engine.cpp
 
 # buffers (nodes buffer/read/write) staan in de SDRAM: 4 MB past niet in het interne RAM
 # (libDaisy's core Makefile leest alleen C_DEFS, niet C_DEFS)
-C_DEFS += -DNG_POOL_SDRAM
+C_DEFS += -DDIREK_POOL_SDRAM
 
 # Library Locations
 LIBDAISY_DIR = ../../libDaisy/
@@ -25,8 +25,8 @@ C_INCLUDES += -I$(JASONDSP_DIR)
 # Zet USE_DAISYSP = 0 voor een firmware zonder DaisySP; de editor weigert die nodes dan.
 USE_DAISYSP ?= 1
 ifeq ($(USE_DAISYSP),1)
-CPP_SOURCES += $(DIREK_DIR)/core/NodeGraphDaisySP.cpp
-C_DEFS += -DNG_DAISYSP
+CPP_SOURCES += $(DIREK_DIR)/core/EngineDaisySP.cpp
+C_DEFS += -DDIREK_DAISYSP
 endif
 
 # Met de DaisySP-nodes past de code niet meer in de interne flash (128 kB). De app draait daarom via de

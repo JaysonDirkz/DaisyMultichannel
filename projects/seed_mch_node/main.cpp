@@ -1,10 +1,10 @@
-// seed_mch_node: de Direk-NodeGraph op een Daisy Seed met het DXC Mother-board (10 in, 10 uit, UART-MIDI, QSPI).
-// Het werk rond de graph (audio met overbelastingsmodi, MIDI per blok, editorverkeer, opslaan) doen ng::Host en ng::FlashStore
-// uit Direk (core/NodeGraphHost.h). Hier staat alleen wat bij deze hardware hoort: board, MIDI-UART, USB, QSPI, timers,
+// seed_mch_node: de Direk-Engine op een Daisy Seed met het DXC Mother-board (10 in, 10 uit, UART-MIDI, QSPI).
+// Het werk rond de graph (audio met overbelastingsmodi, MIDI per blok, editorverkeer, opslaan) doen direk::Host en direk::FlashStore
+// uit Direk (core/Host.h). Hier staat alleen wat bij deze hardware hoort: board, MIDI-UART, USB, QSPI, timers,
 // interruptprioriteiten, de eigen USB-commando's en de LED.
 #include "daisy_dxc_mother.h"
-#include "NodeGraph.h"
-#include "NodeGraphHost.h"
+#include "Engine.h"
+#include "Host.h"
 #include "DaisyMidiUart.h"
 
 using namespace daisy;
@@ -13,16 +13,16 @@ static constexpr size_t kBlock = 48;            // samples per audioblok (1 ms)
 static constexpr float kSampleRate = 48000.f;
 
 static DaisyDxcMother hw;
-static ng::NodeGraph graph;
-static ng::Host host(graph);
+static direk::Engine graph;
+static direk::Host host(graph);
 
 // ---- MIDI: UART5 (TX = D6, RX = D5), per audioblok via host.audio (Direk platform/daisy/DaisyMidiUart.h) -----------------
-static ng::DaisyMidiUart midiPort;
+static direk::DaisyMidiUart midiPort;
 
 // ---- QSPI-flash voor de patch ----------------------------------------------------------------------------------------
 // De code draait uit het SRAM (BOOT_SRAM), dus wissen/schrijven legt niets stil: audio en MIDI lopen door.
 // Twee vakken van 32 kB vanaf offset 0 (FlashStore: bestand tegen stroomuitval); de bootloader gebruikt de QSPI pas vanaf 256 kB.
-struct Qspi : ng::Flash {
+struct Qspi : direk::Flash {
   bool read(uint32_t off, uint8_t* dst, uint32_t n) override {
     uint8_t* p = (uint8_t*)hw.seed.qspi.GetData(off);
     dsy_dma_invalidate_cache_for_buffer(p, n);    // na schrijven staat er misschien nog oud in de cache
@@ -35,8 +35,8 @@ struct Qspi : ng::Flash {
   }
 };
 static Qspi qspi;
-static ng::FlashStore<4096> store(qspi, 0);
-static_assert(2 * ng::FlashStore<4096>::kSlot <= 256 * 1024, "de vakken passen voor de app in de QSPI");
+static direk::FlashStore<4096> store(qspi, 0);
+static_assert(2 * direk::FlashStore<4096>::kSlot <= 256 * 1024, "de vakken passen voor de app in de QSPI");
 
 // ---- USB-CDC naar de editor --------------------------------------------------------------------------------------------
 // Eigen commando's (los van Direk): 0x00 "DXC-..." 0x00 is geen geldig COBS-frame (de 'D' belooft 67 bytes zonder nul),

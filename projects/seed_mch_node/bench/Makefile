@@ -4,13 +4,13 @@ TARGET = bench
 
 CPP_SOURCES = \
 	main.cpp \
-	../../../Direk/core/NodeGraph.cpp \
-	../../../Direk/core/NodeGraphDaisySP.cpp
+	../../../Direk/core/Engine.cpp \
+	../../../Direk/core/EngineDaisySP.cpp
 
-C_DEFS += -DNG_POOL_SDRAM -DNG_DAISYSP
-# make PAD=n: n bytes opvulling voor alle code (zie NG_PAD in main.cpp)
+C_DEFS += -DDIREK_POOL_SDRAM -DDIREK_DAISYSP
+# make PAD=n: n bytes opvulling voor alle code (zie DIREK_PAD in main.cpp)
 ifdef PAD
-C_DEFS += -DNG_PAD=$(PAD)
+C_DEFS += -DDIREK_PAD=$(PAD)
 endif
 
 LIBDAISY_DIR = ../../../libDaisy/

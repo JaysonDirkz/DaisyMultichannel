@@ -1,20 +1,20 @@
-// Benchmark: per-sample-uitvoering (de echte NodeGraph) tegenover een prototype van blokuitvoering.
+// Benchmark: per-sample-uitvoering (de echte Engine) tegenover een prototype van blokuitvoering.
 // Meet met de cyclusteller (DWT), interrupts uit tijdens elke meting; print de resultaten elke 3 s over USB (seriele poort).
-//   NodeGraph:   graph.process(in, out, 48) met patches uit patches.h (gecompileerd door de echte compiler)
+//   Engine:   graph.process(in, out, 48) met patches uit patches.h (gecompileerd door de echte compiler)
 //   proto blok:  een mini-VM: switch per instructie, daarbinnen een lus over 48 samples
 //   proto sample: dezelfde mini-VM, maar 48 keer met 1 sample (zoals nu: per sample alle instructies)
 #include "daisy_seed.h"
 #include "daisysp.h"
-#include "NodeGraph.h"
+#include "Engine.h"
 #include "patches.h"
 #include <stdio.h>
 
-// make C_DEFS=-DNG_PAD=n: n bytes opvulling in .text voor alle functies (die in .text.* staan), om te meten hoeveel de plek
+// make C_DEFS=-DDIREK_PAD=n: n bytes opvulling in .text voor alle functies (die in .text.* staan), om te meten hoeveel de plek
 // van de code in het geheugen uitmaakt
-#ifdef NG_PAD
-#define NG_STR2(x) #x
-#define NG_STR(x) NG_STR2(x)
-asm(".section .text\n.global ng_pad\nng_pad: .space " NG_STR(NG_PAD) "\n");
+#ifdef DIREK_PAD
+#define DIREK_STR2(x) #x
+#define DIREK_STR(x) DIREK_STR2(x)
+asm(".section .text\n.global ng_pad\nng_pad: .space " DIREK_STR(DIREK_PAD) "\n");
 extern "C" char ng_pad[];                            // gebruikt in main(), anders gooit de linker (--gc-sections) hem weg
 #endif
 
@@ -22,7 +22,7 @@ using namespace daisy;
 using namespace daisysp;
 
 static DaisySeed hw;
-static ng::NodeGraph graph;
+static direk::Engine graph;
 static bool Discard(const uint8_t*, size_t, void*) { return true; }
 
 // zoals BootCheck in ../main.cpp: 0x00 "DXC-BOOTLOADER" 0x00 (bootloader.py, make flash) -> naar de bootloader
@@ -96,7 +96,7 @@ static void __attribute__((noinline)) RunVM(BIns* p, int n, int off, int cnt) {
         p->st[0] = ph; p->st[1] = c;
         break;
       }
-      case B_SLIDE: {                           // zoals NG_SLIDE: y += (x - y) / sl, doel een keer per stuk
+      case B_SLIDE: {                           // zoals DIREK_SLIDE: y += (x - y) / sl, doel een keer per stuk
         const float x = p->k + a[0], sl = 48.0f;
         float y = p->st[0];
         for (int s = 0; s < cnt; s++) { if (x == y) y = x; else y += (x - y) / sl; d[s] = y; }
@@ -146,7 +146,7 @@ static int nrows = 0;
 static void Add(const char* name, uint32_t ninstr, Meas m) { rows[nrows++] = {name, ninstr, m}; }
 
 int main() {
-#ifdef NG_PAD
+#ifdef DIREK_PAD
   __asm__ volatile("" ::"r"(ng_pad));
 #endif
   hw.Init(true);                                     // 480 MHz, zoals seed_mch_node
@@ -162,7 +162,7 @@ int main() {
   Add("leeg (process zonder programma)", 0, Measure([] { graph.process(inP, outP, BS); }));
   Add("leeg bs1 (48 x process van 1)", 0, Measure([] { for (int o = 0; o < BS; o++) graph.process(inP, outP, 1); }));
   Add("leeg once (1 x process van 1)", 0, Measure([] { graph.process(inP, outP, 1); }));
-  // de echte NodeGraph met elke patch
+  // de echte Engine met elke patch
   for (const BenchPatch& bp : kPatches) {
     graph.init(48000.0f);
     graph.setWriter(Discard);
