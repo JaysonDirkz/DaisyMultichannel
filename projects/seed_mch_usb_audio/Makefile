@@ -3,9 +3,7 @@ TARGET = main
 
 # Sources
 CPP_SOURCES = \
-	main.cpp \
-	usb_audio.cpp \
-	clock_lock.cpp
+	main.cpp
 
 # daisy_dxc_mother.h uses inline variables (C++17)
 CPP_STANDARD = -std=gnu++17
