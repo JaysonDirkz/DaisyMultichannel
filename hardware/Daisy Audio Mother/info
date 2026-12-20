@@ -1,0 +1,359 @@
+{
+  "uuid": "44c16cfb03c3afcddf24d246bb371609",
+  "path": "Offline/Daisy%20Audio%20Mother",
+  "name": "Daisy Audio Mother",
+  "content": "",
+  "created_at": "2025-01-25 10:16:01",
+  "updated_at": "2025-12-04 00:33:35",
+  "stick": "",
+  "documents": [
+    {
+      "uuid": "17f2542493032a7ce57f0b7dc59e8ec6",
+      "title": "Sheet_1",
+      "description": "",
+      "docType": "1",
+      "master": "",
+      "thumb": "/images/thumb-default.png",
+      "components": {
+        "ab45d73b3ce7768b06b83c892a65b581": 2,
+        "140625964290419389d80d13c989de13": 1,
+        "0eff364656114d2da8c9a8455366eb09": 1,
+        "cc6fff1908f14c9fa50699ff1ec2e832": 2,
+        "cfb0472993224fb0abeecd27bfeac00c": 4,
+        "25eef13595154cf911d80acfae99db0d": 3,
+        "4f3ab571bad286ee7cb84c878c7feb74": 2,
+        "e1909bb11b766150f03944808024c235": 1,
+        "90d0ec3862a946bb9c074e514ae2d050": 2,
+        "f4a059f88d4f48ed95066ccfcc708b43": 2,
+        "53e6a54faff2431db1843020414b758e": 1,
+        "8f9adbb917b34301ba51590d0cc98060": 2,
+        "31785bb184774052a2f3e66f63c1ad56": 1,
+        "7137b12588404aae9e48f553ab3040f4": 2,
+        "2a539fa542fe4dcf8aa715f674f091cd": 1,
+        "4461e4aff8c9aca145985eac11c3b4e2": 1,
+        "ca94110f4544769d36adda4b0515e409": 1,
+        "3eed98608c2542ad840aa25932b95975": 2,
+        "4b1517ca98054367880835568538cc59": 2,
+        "1ef5736175a1483cabbd9e8b8d18edd5": 1
+      },
+      "BOM": [
+        [
+          "Value",
+          "Quantity",
+          "Package",
+          "Components",
+          "CustomPara"
+        ],
+        [
+          "100nF",
+          3,
+          "C0402",
+          "C1,C2,C4",
+          {
+            "Manufacturer Part": "CL05B104KB54PNC",
+            "Manufacturer": "SAMSUNG(三星)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C307331"
+          }
+        ],
+        [
+          "330nF",
+          1,
+          "C0603",
+          "C3",
+          {
+            "Manufacturer Part": "0603B334K250NT",
+            "Manufacturer": "FH(风华)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C1615"
+          }
+        ],
+        [
+          "22uF",
+          2,
+          "C0805",
+          "C5,C7",
+          {
+            "Manufacturer Part": "CL21A226MAQNNNE",
+            "Manufacturer": "SAMSUNG(三星)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C45783"
+          }
+        ],
+        [
+          "4.7uF",
+          2,
+          "C0805",
+          "C6,C12",
+          {
+            "Manufacturer Part": "CL21A475KAQNNNE",
+            "Manufacturer": "SAMSUNG(三星)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C1779"
+          }
+        ],
+        [
+          "10uF",
+          2,
+          "C0805",
+          "C8,C9",
+          {
+            "Manufacturer Part": "GRM21BR61H106KE43L",
+            "Manufacturer": "muRata(村田)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C440198"
+          }
+        ],
+        [
+          "1N4148W_C81598",
+          2,
+          "SOD-123F_L2.7-W1.6-LS3.8-RD",
+          "D1,D3",
+          {
+            "Manufacturer Part": "1N4148W",
+            "Manufacturer": "ST(先科)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C81598"
+          }
+        ],
+        [
+          "hex standoff 5.5mm",
+          2,
+          "HEX STANDOFF 5.5MM",
+          "H1,H2",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "",
+            "Supplier Part": ""
+          }
+        ],
+        [
+          "WQP-WQP518MA",
+          4,
+          "WQP-WQP518MA",
+          "J1,J2,J3,J4",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "",
+            "Supplier Part": ""
+          }
+        ],
+        [
+          "WQP-WQP419GR",
+          2,
+          "WQP-WQP419GR",
+          "J5,J6",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "",
+            "Supplier Part": ""
+          }
+        ],
+        [
+          "HDR-M-2.54_2x5",
+          1,
+          "HDR-M-2.54_2X5",
+          "J7",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "LCSC",
+            "Supplier Part": "C178292"
+          }
+        ],
+        [
+          "HDR-M-2.54_2x4",
+          2,
+          "HDR-M-2.54_2X4",
+          "J8,J9",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "LCSC",
+            "Supplier Part": "C58363"
+          }
+        ],
+        [
+          "IRF7309TRPBF",
+          1,
+          "SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL",
+          "Q1",
+          {
+            "Manufacturer Part": "IRF7309TRPBF",
+            "Manufacturer": "Infineon(英飞凌)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C36213"
+          }
+        ],
+        [
+          "220Ω",
+          3,
+          "R0603",
+          "R1,R2,R4",
+          {
+            "Manufacturer Part": "0603WAF2200T5E",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C22962"
+          }
+        ],
+        [
+          "2.2kΩ",
+          1,
+          "R0402",
+          "R3",
+          {
+            "Manufacturer Part": "0402WGF2201TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C25879"
+          }
+        ],
+        [
+          "DEI",
+          2,
+          "DEI",
+          "U1,U2",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "",
+            "Supplier Part": ""
+          }
+        ],
+        [
+          "ES_DAISY_SEED_DOUBLE",
+          1,
+          "ES_DAISY_SEED_DOUBLE",
+          "U3",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "",
+            "Supplier Part": ""
+          }
+        ],
+        [
+          "78L05G-AB3-R",
+          1,
+          "SOT-89-3_L4.5-W2.5-P1.50-LS4.2-BR",
+          "U4",
+          {
+            "Manufacturer Part": "78L05G-AB3-R",
+            "Manufacturer": "UTC(友顺)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C71136"
+          }
+        ],
+        [
+          "H11L1M",
+          1,
+          "DIP-6_L8.8-W6.4-P2.54-LS7.6-BL",
+          "U6",
+          {
+            "Manufacturer Part": "H11L1M",
+            "Manufacturer": "onsemi(安森美)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C16587"
+          }
+        ]
+      ],
+      "updateTime": 1764804815,
+      "createTime": 1732125069,
+      "histories": [],
+      "created_at": "2024-11-20 18:51:09",
+      "updated_at": "2025-12-04 00:33:35"
+    },
+    {
+      "uuid": "dcd402213658e17b57a305637c3caac1",
+      "puuid": "44c16cfb03c3afcddf24d246bb371609",
+      "title": "PCB_Daisy Audio Mother",
+      "filename": "PCB_Daisy Audio Mother.json",
+      "description": "",
+      "docType": "3",
+      "master": "",
+      "thumb": "/images/thumb-default.png",
+      "components": {
+        "63762b5ede6b42c29e52895beed10202": 1,
+        "f8151fdc728a41ebbc304e11d39e5437": 1,
+        "0821ed6ea50c44f4909e4be7610e4198": 3,
+        "89243c15a2974ba08305eced8ca2c9d4": 1,
+        "6d0cf7f1fd434344a0c8fa4b33a037a3": 2,
+        "398691f1f785460098bbe5ee6590333c": 3,
+        "1ea2e7045b10400cba09c2b065998c9f": 2,
+        "71450838f2174409b429143f6acc9d2a": 1,
+        "2ee8eb13a0124a108e622ce40c0c25a8": 6,
+        "fafd024f554e426eb74cf4a204aa88b0": 1,
+        "bac709540ef743c1b77cca6f50c949b7": 1,
+        "c9b71cab140e4e31a84c15ac14b83555": 2,
+        "0833a15f3c254d4ab21109d86607c4ca": 1,
+        "9d70d359ff254655bd76320a184a500f": 2,
+        "86443a09b8ad43aaaf5f56d0391d8130": 2,
+        "4cc79ec736d04cbcad0f6b6740689e0a": 4
+      },
+      "BOM": [
+        [
+          "Value",
+          "Quantity",
+          "Package",
+          "Components",
+          "CustomPara"
+        ],
+        [
+          "HDR-F-2.54_1x20",
+          2,
+          "HDR-F-2.54_1X20",
+          "H1,H2",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "LCSC",
+            "Supplier Part": "C50984"
+          }
+        ],
+        [
+          "ES_DAISY_SEED_DOUBLE",
+          1,
+          "ES_DAISY_SEED_DOUBLE",
+          "U3",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "",
+            "Supplier Part": ""
+          }
+        ]
+      ],
+      "updateTime": 1755287162,
+      "createTime": 1737797926,
+      "histories": [],
+      "created_at": "2025-01-25 10:38:46",
+      "updated_at": "2025-08-15 21:46:02"
+    },
+    {
+      "uuid": "91473cf8d15c542b712d50ae5acba448",
+      "puuid": "466df2d68b9379bbdd4d6d5f15ac01f0",
+      "title": "panel",
+      "filename": "panel.json",
+      "description": "",
+      "docType": "3",
+      "master": "",
+      "thumb": "/images/thumb-default.png",
+      "components": {},
+      "BOM": [],
+      "updateTime": 1755086095,
+      "createTime": 1746046575,
+      "histories": [],
+      "created_at": "2025-04-30 22:56:15",
+      "updated_at": "2025-08-13 13:54:55"
+    }
+  ],
+  "sort": [],
+  "title": "Daisy Audio Mother",
+  "foldername": "Daisy Audio Mother",
+  "schfilename": "Daisy Audio Mother.json",
+  "schfilemtime": 1764804815395
+}

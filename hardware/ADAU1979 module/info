@@ -1,0 +1,740 @@
+{
+  "uuid": "22dd8ab5e9d2a706ff36c2a2a127a412",
+  "path": "Offline/ADAU1979%20module",
+  "name": "ADAU1979 module",
+  "content": "",
+  "created_at": "2025-02-26 21:33:15",
+  "updated_at": "2025-08-14 20:35:29",
+  "stick": "",
+  "documents": [
+    {
+      "uuid": "0502e360fc0f858a7f89fbea2d60dd92",
+      "title": "Sheet_1",
+      "description": "",
+      "docType": "1",
+      "master": "",
+      "thumb": "/images/thumb-default.png",
+      "components": {
+        "ab45d73b3ce7768b06b83c892a65b581": 2,
+        "140625964290419389d80d13c989de13": 1,
+        "0eff364656114d2da8c9a8455366eb09": 1,
+        "53e6a54faff2431db1843020414b758e": 1,
+        "3eed98608c2542ad840aa25932b95975": 3,
+        "4b1517ca98054367880835568538cc59": 3,
+        "8f9adbb917b34301ba51590d0cc98060": 1,
+        "d49443c8ac8000d2d84617fd1430f4f6": 1,
+        "9ffc7a9b8f99464a8b54cd9f4978aafd": 1,
+        "3afede4c15c098992980e723e25db389": 17,
+        "0806368f73e1232ca543f14a515367b4": 1,
+        "953a0347c42cb45cf299aeedf12398c9": 1,
+        "d5ea16a0c25f4d0abef6effbf5ed482a": 2,
+        "2291b26429a0a53b9787e50172e9245c": 8,
+        "90d0ec3862a946bb9c074e514ae2d050": 16,
+        "ef096687c986b97ca0591b860757b6a8": 2,
+        "2d1520ae0f6cf0b6d95e17d5112228e7": 6,
+        "0162c93b05c079a4f063ffb73f50c063": 2,
+        "635d284944174c29a2c4f70a654747c0": 2,
+        "ba37f5e2b5414a6e9d9729974e970540": 2,
+        "a052559478a14ee2b9e3514bee4ff72d": 4,
+        "7137b12588404aae9e48f553ab3040f4": 1,
+        "b585d92194385de14506b560a4a27e20": 6,
+        "55d377524912851f56d1dd9f931198e3": 2,
+        "b6ae6272f8984e8cb7007033c143794a": 2,
+        "79f3d914709f44aea6b512f3f21df7c6": 2,
+        "4ffe184da3e5496c99b535a8d8f6f2e2": 2,
+        "4d4e80dedbe949ff9476e135198a841d": 2,
+        "0376fefd443c43d3b2b5352d39683098": 1,
+        "83bb23981e710b3981da6bfc6f55341a": 1,
+        "de23c62f83e748b5bfc9a67fa0d3929a": 2,
+        "c15dab7e89fa266883219185ae3bf1ae": 16,
+        "e068743114a8fa3ac533090fedbcc423": 8,
+        "b9804cc65f04eb8a3f2b4055e02f5143": 2
+      },
+      "BOM": [
+        [
+          "Value",
+          "Quantity",
+          "Package",
+          "Components",
+          "CustomPara"
+        ],
+        [
+          "10uF",
+          9,
+          "C0805",
+          "C1,C8,C9,C17,C18,C19,C20,C21,C22",
+          {
+            "Manufacturer Part": "GRM21BR61H106KE43L",
+            "Manufacturer": "muRata(村田)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C440198"
+          }
+        ],
+        [
+          "22uF",
+          3,
+          "C0805",
+          "C2,C5,C7",
+          {
+            "Manufacturer Part": "CL21A226MAQNNNE",
+            "Manufacturer": "SAMSUNG(三星)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C45783"
+          }
+        ],
+        [
+          "100nF",
+          16,
+          "C0402",
+          "C3,C4,C10,C11,C13,C14,C25,C26,C27,C28,C29,C30,C31,C32,C33,C34",
+          {
+            "Manufacturer Part": "CL05B104KB54PNC",
+            "Manufacturer": "Samsung Electro-Mechanics",
+            "Supplier": "LCSC",
+            "Supplier Part": "C307331"
+          }
+        ],
+        [
+          "4.7uF",
+          2,
+          "C0805",
+          "C6,C12",
+          {
+            "Manufacturer Part": "CL21A475KAQNNNE",
+            "Manufacturer": "SAMSUNG(三星)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C1779"
+          }
+        ],
+        [
+          "5.6nF",
+          2,
+          "C0402",
+          "C15,C24",
+          {
+            "Manufacturer Part": "GRM1555C1H562JE01D",
+            "Manufacturer": "muRata(村田)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C2976066"
+          }
+        ],
+        [
+          "390pF",
+          2,
+          "C0402",
+          "C16,C23",
+          {
+            "Manufacturer Part": "GCM1555C1H391JA16D",
+            "Manufacturer": "muRata(村田)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C723890"
+          }
+        ],
+        [
+          "220pF",
+          8,
+          "C0402",
+          "C35,C36,C37,C38,C39,C40,C41,C42",
+          {
+            "Manufacturer Part": "0402B221K500NT",
+            "Manufacturer": "FH(风华)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C1530"
+          }
+        ],
+        [
+          "hex standoff 5.5mm",
+          1,
+          "HEX STANDOFF 5.5MM",
+          "H5",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "",
+            "Supplier Part": ""
+          }
+        ],
+        [
+          "HDR-M-2.54_1x5",
+          4,
+          "HDR-M-2.54_1X5",
+          "J1,J2,J3,J4",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "LCSC",
+            "Supplier Part": "C358687"
+          }
+        ],
+        [
+          "HDR-M-2.54_2x5",
+          1,
+          "HDR-M-2.54_2X5",
+          "J13",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "LCSC",
+            "Supplier Part": "C178292"
+          }
+        ],
+        [
+          "HDR-M-2.54_2x4",
+          1,
+          "HDR-M-2.54_2X4",
+          "J14",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "LCSC",
+            "Supplier Part": "C58363"
+          }
+        ],
+        [
+          "2.2uH",
+          1,
+          "L0603",
+          "L1",
+          {
+            "Manufacturer Part": "MPL1608S2R2MHT",
+            "Manufacturer": "Sunlord(顺络)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C98327"
+          }
+        ],
+        [
+          "KT-0603R",
+          1,
+          "LED0603-RD",
+          "LED1",
+          {
+            "Manufacturer Part": "KT-0603R",
+            "Manufacturer": "KENTO",
+            "Supplier": "LCSC",
+            "Supplier Part": "C2286"
+          }
+        ],
+        [
+          "IRF7309TRPBF",
+          1,
+          "SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL",
+          "Q1",
+          {
+            "Manufacturer Part": "IRF7309TRPBF",
+            "Manufacturer": "Infineon(英飞凌)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C36213"
+          }
+        ],
+        [
+          "0Ω",
+          2,
+          "R0402",
+          "R1,R2",
+          {
+            "Manufacturer Part": "0402WGF0000TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C17168"
+          }
+        ],
+        [
+          "100kΩ",
+          17,
+          "R0402",
+          "R5,R19,R22,R25,R26,R29,R30,R33,R34,R35,R36,R39,R40,R43,R44,R49,R50",
+          {
+            "Manufacturer Part": "0402WGF1003TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C25741"
+          }
+        ],
+        [
+          "470Ω",
+          1,
+          "R0402",
+          "R6",
+          {
+            "Manufacturer Part": "0402WGF4700TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C25117"
+          }
+        ],
+        [
+          "100Ω",
+          8,
+          "R0603",
+          "R7,R8,R9,R10,R58,R59,R60,R62",
+          {
+            "Manufacturer Part": "0603WAF1000T5E",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C22775"
+          }
+        ],
+        [
+          "22kΩ",
+          1,
+          "R0402",
+          "R11",
+          {
+            "Manufacturer Part": "0402WGF2202TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C25768"
+          }
+        ],
+        [
+          "47kΩ",
+          2,
+          "R0402",
+          "R12,R57",
+          {
+            "Manufacturer Part": "0402WGF4702TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C25792"
+          }
+        ],
+        [
+          "2kΩ",
+          6,
+          "R0402",
+          "R13,R14,R16,R17,R52,R53",
+          {
+            "Manufacturer Part": "0402WGF2001TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C4109"
+          }
+        ],
+        [
+          "1kΩ",
+          2,
+          "R0402",
+          "R15,R54",
+          {
+            "Manufacturer Part": "0402WGF1001TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C11702"
+          }
+        ],
+        [
+          "3.3kΩ",
+          2,
+          "R0402",
+          "R18,R51",
+          {
+            "Manufacturer Part": "0402WGF3301TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C25890"
+          }
+        ],
+        [
+          "24kΩ",
+          16,
+          "R0402",
+          "R20,R21,R23,R24,R27,R28,R31,R32,R37,R38,R41,R42,R45,R46,R47,R48",
+          {
+            "Manufacturer Part": "0402WGF2402TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C25769"
+          }
+        ],
+        [
+          "JUMPER-PAD-3-NOYES_SILK",
+          2,
+          "PAD-JUMPER-3-NO_YES_SILK",
+          "SJ1,SJ2",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "",
+            "Supplier Part": ""
+          }
+        ],
+        [
+          "TL074IDT",
+          2,
+          "SOIC-14_L8.7-W3.9-P1.27-LS6.0-BL",
+          "U1,U3",
+          {
+            "Manufacturer Part": "TL074IDT",
+            "Manufacturer": "ST(意法半导体)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C107644"
+          }
+        ],
+        [
+          "TPS62172DSGR",
+          1,
+          "WSON-8_L2.0-W2.0-P0.50-TL-EP",
+          "U2",
+          {
+            "Manufacturer Part": "TPS62172DSGR",
+            "Manufacturer": "TI(德州仪器)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C59873"
+          }
+        ],
+        [
+          "MCP6002T-I/SN",
+          1,
+          "SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL",
+          "U4",
+          {
+            "Manufacturer Part": "MCP6002T-I/SN",
+            "Manufacturer": "MICROCHIP(美国微芯)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C7377"
+          }
+        ],
+        [
+          "ADAU1979WBCPZ-RL",
+          2,
+          "QFN-40_L6.0-W6.0-P0.50-TL-EP4.1",
+          "U5,U12",
+          {
+            "Manufacturer Part": "ADAU1979WBCPZ-RL",
+            "Manufacturer": "ADI(亚德诺)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C207957"
+          }
+        ]
+      ],
+      "updateTime": 1755118614,
+      "createTime": 1740601995,
+      "histories": [],
+      "created_at": "2025-02-26 21:33:15",
+      "updated_at": "2025-08-13 22:56:54"
+    },
+    {
+      "uuid": "953c0a8cfb08df022d5d12d53df0acee",
+      "puuid": "22dd8ab5e9d2a706ff36c2a2a127a412",
+      "title": "PCB_ADAU1979 module",
+      "filename": "PCB_ADAU1979 module.json",
+      "description": "",
+      "docType": "3",
+      "master": "",
+      "thumb": "/images/thumb-default.png",
+      "components": {
+        "108969f8d9834a9ea23bcec2d43a66e4": 4,
+        "9d70d359ff254655bd76320a184a500f": 1,
+        "398691f1f785460098bbe5ee6590333c": 8,
+        "fafd024f554e426eb74cf4a204aa88b0": 49,
+        "0821ed6ea50c44f4909e4be7610e4198": 34,
+        "0f2364c02f094100b1b3205c9d829099": 2,
+        "806a55eb4d3c40ab838f70f86785d85e": 1,
+        "1ef3853517b04f238e50d0a373452bec": 2,
+        "2ee8eb13a0124a108e622ce40c0c25a8": 8,
+        "bac709540ef743c1b77cca6f50c949b7": 1,
+        "c9b71cab140e4e31a84c15ac14b83555": 1,
+        "1f261cf72cb1479ca32177c31156ede3": 1,
+        "7335dfa67b564d7988d09a073a20aa42": 1,
+        "b3698f398f0e43f38a6428bc0769b579": 1,
+        "71450838f2174409b429143f6acc9d2a": 1,
+        "80b7357cec2b473e83b5de3316eb1ff4": 2
+      },
+      "BOM": [
+        [
+          "Value",
+          "Quantity",
+          "Package",
+          "Components",
+          "CustomPara"
+        ],
+        [
+          "10uF",
+          3,
+          "C0805",
+          "C1,C8,C9",
+          {
+            "Manufacturer Part": "GRM21BR61H106KE43L",
+            "Manufacturer": "muRata(村田)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C440198"
+          }
+        ],
+        [
+          "22uF",
+          3,
+          "C0805",
+          "C2,C5,C7",
+          {
+            "Manufacturer Part": "CL21A226MAQNNNE",
+            "Manufacturer": "SAMSUNG(三星)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C45783"
+          }
+        ],
+        [
+          "100nF",
+          6,
+          "C0402",
+          "C3,C4,C10,C11,C13,C14",
+          {
+            "Manufacturer Part": "CL05B104KB54PNC",
+            "Manufacturer": "Samsung Electro-Mechanics",
+            "Supplier": "LCSC",
+            "Supplier Part": "C307331"
+          }
+        ],
+        [
+          "5.6nF",
+          1,
+          "C0402",
+          "C15",
+          {
+            "Manufacturer Part": "GRM1555C1H562JE01D",
+            "Manufacturer": "muRata(村田)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C2976066"
+          }
+        ],
+        [
+          "390pF",
+          1,
+          "C0402",
+          "C16",
+          {
+            "Manufacturer Part": "GCM1555C1H391JA16D",
+            "Manufacturer": "muRata(村田)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C723890"
+          }
+        ],
+        [
+          "4.7uF",
+          2,
+          "C0805",
+          "C6,C12",
+          {
+            "Manufacturer Part": "CL21A475KAQNNNE",
+            "Manufacturer": "SAMSUNG(三星)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C1779"
+          }
+        ],
+        [
+          "HDR-F-2.54_1x5",
+          4,
+          "HDR-F-2.54_1X5",
+          "H1,H2,H3,H4",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "LCSC",
+            "Supplier Part": "C50950"
+          }
+        ],
+        [
+          "HDR-M-2.54_2x5",
+          1,
+          "HDR-M-2.54_2X5",
+          "J13",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "LCSC",
+            "Supplier Part": "C178292"
+          }
+        ],
+        [
+          "HDR-M-2.54_2x4",
+          1,
+          "HDR-M-2.54_2X4",
+          "J14",
+          {
+            "Manufacturer Part": "",
+            "Manufacturer": "",
+            "Supplier": "LCSC",
+            "Supplier Part": "C58363"
+          }
+        ],
+        [
+          "2.2uH",
+          1,
+          "L0603",
+          "L1",
+          {
+            "Manufacturer Part": "MPL1608S2R2MHT",
+            "Manufacturer": "Sunlord(顺络)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C98327"
+          }
+        ],
+        [
+          "KT-0603R",
+          1,
+          "LED0603-RD",
+          "LED1",
+          {
+            "Manufacturer Part": "KT-0603R",
+            "Manufacturer": "KENTO",
+            "Supplier": "LCSC",
+            "Supplier Part": "C2286"
+          }
+        ],
+        [
+          "0Ω",
+          4,
+          "R1206",
+          "R1,R2,R3,R4",
+          {
+            "Manufacturer Part": "1206W4F0000T5E",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C17888"
+          }
+        ],
+        [
+          "100kΩ",
+          1,
+          "R0402",
+          "R5",
+          {
+            "Manufacturer Part": "0402WGF1003TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C25741"
+          }
+        ],
+        [
+          "470Ω",
+          1,
+          "R0402",
+          "R6",
+          {
+            "Manufacturer Part": "0402WGF4700TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C25117"
+          }
+        ],
+        [
+          "10kΩ",
+          1,
+          "R0402",
+          "R11",
+          {
+            "Manufacturer Part": "0402WGF1002TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C25744"
+          }
+        ],
+        [
+          "47kΩ",
+          1,
+          "R0402",
+          "R12",
+          {
+            "Manufacturer Part": "0402WGF4702TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C25792"
+          }
+        ],
+        [
+          "2kΩ",
+          2,
+          "R0402",
+          "R13,R14",
+          {
+            "Manufacturer Part": "0402WGF2001TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C4109"
+          }
+        ],
+        [
+          "1kΩ",
+          1,
+          "R0402",
+          "R15",
+          {
+            "Manufacturer Part": "0402WGF1001TCE",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C11702"
+          }
+        ],
+        [
+          "100Ω",
+          4,
+          "R0603",
+          "R7,R8,R9,R10",
+          {
+            "Manufacturer Part": "0603WAF1000T5E",
+            "Manufacturer": "UNI-ROYAL(厚声)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C22775"
+          }
+        ],
+        [
+          "TPS62172DSGR",
+          1,
+          "WSON-8_L2.0-W2.0-P0.50-TL-EP",
+          "U2",
+          {
+            "Manufacturer Part": "TPS62172DSGR",
+            "Manufacturer": "TI(德州仪器)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C59873"
+          }
+        ],
+        [
+          "ADAU1979WBCPZ-RL",
+          1,
+          "QFN-40_L6.0-W6.0-P0.50-TL-EP4.1",
+          "U12",
+          {
+            "Manufacturer Part": "ADAU1979WBCPZ-RL",
+            "Manufacturer": "ADI(亚德诺)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C207957"
+          }
+        ],
+        [
+          "IRF7309TRPBF",
+          1,
+          "SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL",
+          "Q1",
+          {
+            "Manufacturer Part": "IRF7309TRPBF",
+            "Manufacturer": "Infineon(英飞凌)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C36213"
+          }
+        ],
+        [
+          "OPA1662AID",
+          8,
+          "SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL",
+          "U3,U4,U5,U6,U7,U8,U9,U10",
+          {
+            "Manufacturer Part": "OPA1662AID",
+            "Manufacturer": "TI(德州仪器)",
+            "Supplier": "LCSC",
+            "Supplier Part": "C129380"
+          }
+        ]
+      ],
+      "updateTime": 1755196529,
+      "createTime": 1740954270,
+      "histories": [],
+      "created_at": "2025-03-02 23:24:30",
+      "updated_at": "2025-08-14 20:35:29"
+    }
+  ],
+  "sort": [],
+  "title": "ADAU1979 module",
+  "foldername": "ADAU1979 module",
+  "schfilename": "ADAU1979 module.json",
+  "schfilemtime": 1755118614466
+}

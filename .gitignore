@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 .cortex-debug.registers.state.json
 .cortex-debug.peripherals.state.json
+
+# Manufacturer datasheets: not ours to redistribute, keep them local
+hardware/**/adau1979.pdf
+hardware/**/*datasheet*.pdf
