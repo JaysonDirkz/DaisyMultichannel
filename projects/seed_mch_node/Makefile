@@ -4,7 +4,7 @@ TARGET = main
 # Sources
 CPP_SOURCES = \
 	main.cpp \
-	../../DaisyVizz/core/NodeGraph.cpp
+	../../Direk/core/NodeGraph.cpp
 
 # buffers (nodes buffer/read/write) staan in de SDRAM: 4 MB past niet in het interne RAM
 # (libDaisy's core Makefile leest alleen C_DEFS, niet C_DEFS)
@@ -13,27 +13,27 @@ C_DEFS += -DNG_POOL_SDRAM
 # Library Locations
 LIBDAISY_DIR = ../../libDaisy/
 DAISYSP_DIR = ../../DaisySP/
-DAISYVIZZ_DIR = ../../DaisyVizz/
+DIREK_DIR = ../../Direk/
 JASONDSP_DIR = ../../JasonDSP/
 
 # Add header search path
-C_INCLUDES += -I$(DAISYVIZZ_DIR)/core
-C_INCLUDES += -I$(DAISYVIZZ_DIR)/platform/daisy
+C_INCLUDES += -I$(DIREK_DIR)/core
+C_INCLUDES += -I$(DIREK_DIR)/platform/daisy
 C_INCLUDES += -I$(JASONDSP_DIR)
 
 # DaisySP-nodes (osc, svf, adsr, drums, effecten, ...): bouw eerst DaisySP (make in DAISYSP_DIR).
 # Zet USE_DAISYSP = 0 voor een firmware zonder DaisySP; de editor weigert die nodes dan.
 USE_DAISYSP ?= 1
 ifeq ($(USE_DAISYSP),1)
-CPP_SOURCES += $(DAISYVIZZ_DIR)/core/NodeGraphDaisySP.cpp
+CPP_SOURCES += $(DIREK_DIR)/core/NodeGraphDaisySP.cpp
 C_DEFS += -DNG_DAISYSP
 endif
 
 # Met de DaisySP-nodes past de code niet meer in de interne flash (128 kB). De app draait daarom via de
 # Daisy-bootloader uit het SRAM: eenmalig `make program-boot`, daarna `make program-dfu`.
-# Linkerscript uit DaisyVizz: libDaisy's STM32H750IB_sram.lds, maar met .bss in het SRAM in plaats van het DTCM.
+# Linkerscript uit Direk: libDaisy's STM32H750IB_sram.lds, maar met .bss in het SRAM in plaats van het DTCM.
 APP_TYPE = BOOT_SRAM
-LDSCRIPT = $(DAISYVIZZ_DIR)/core/STM32H750IB_sram_bss.lds
+LDSCRIPT = $(DIREK_DIR)/core/STM32H750IB_sram_bss.lds
 # De bootloader wacht 2 s op DFU (de standaard): dan kun je altijd met RESET binnenkomen, ook als de app vastloopt (bijv. een patch die
 # de hoofdlus stillegt, zodat BootCheck() nooit draait). Sneller opstarten kan met
 # `make program-boot BOOT_BIN=$(LIBDAISY_DIR)/core/dsy_bootloader_v6_2-intdfu-10ms.bin`, maar dan is `make flash` de enige weg naar binnen.

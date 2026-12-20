@@ -18,10 +18,10 @@ git submodule update --init
 | `libDaisy/` | submodule: [JaysonDirkz/libDaisy](https://github.com/JaysonDirkz/libDaisy), branch `TDM_multichannel_audio` (SAI2 TDM, DXC Mother board support, `MidiSimple`). Plain Electro-Smith libDaisy does **not** build these projects |
 | `DaisySP/` | submodule: [electro-smith/DaisySP](https://github.com/electro-smith/DaisySP) |
 | `JasonDSP/` | submodule: [JaysonDirkz/JasonDSP](https://github.com/JaysonDirkz/JasonDSP), header-only DSP helpers |
-| `DaisyVizz/` | submodule: [JaysonDirkz/DaisyVizz](https://github.com/JaysonDirkz/DaisyVizz), live-patchable node graph + PC editor |
+| `Direk/` | submodule: [JaysonDirkz/Direk](https://github.com/JaysonDirkz/Direk), live-patchable node graph + PC editor |
 | `projects/` | the projects; each one is a folder with its own `Makefile` and `.vscode/` |
 
-`projects/seed_mch_node` is the DaisyVizz firmware for the DXC Mother (10 audio in/out, UART MIDI, patch on QSPI);
+`projects/seed_mch_node` is the Direk firmware for the DXC Mother (10 audio in/out, UART MIDI, patch on QSPI);
 see its `CLAUDE.md`.
 
 ## Build

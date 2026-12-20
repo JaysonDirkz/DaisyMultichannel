@@ -6,7 +6,7 @@
 import json, os, sys, time, queue
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "../../../DaisyVizz/editor"))
+sys.path.insert(0, os.path.join(HERE, "../../../Direk/editor"))
 from compiler import Graph, Device, TMP_GET, TMP_PUT, ZS, LOOKUP, max_args  # noqa: E402
 from nodespec import CTRL_PURE  # noqa: E402
 

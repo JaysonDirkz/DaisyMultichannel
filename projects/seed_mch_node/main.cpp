@@ -1,6 +1,6 @@
-// seed_mch_node: de DaisyVizz-NodeGraph op een Daisy Seed met het DXC Mother-board (10 in, 10 uit, UART-MIDI, QSPI).
+// seed_mch_node: de Direk-NodeGraph op een Daisy Seed met het DXC Mother-board (10 in, 10 uit, UART-MIDI, QSPI).
 // Het werk rond de graph (audio met overbelastingsmodi, MIDI per blok, editorverkeer, opslaan) doen ng::Host en ng::FlashStore
-// uit DaisyVizz (core/NodeGraphHost.h). Hier staat alleen wat bij deze hardware hoort: board, MIDI-UART, USB, QSPI, timers,
+// uit Direk (core/NodeGraphHost.h). Hier staat alleen wat bij deze hardware hoort: board, MIDI-UART, USB, QSPI, timers,
 // interruptprioriteiten, de eigen USB-commando's en de LED.
 #include "daisy_dxc_mother.h"
 #include "NodeGraph.h"
@@ -16,7 +16,7 @@ static DaisyDxcMother hw;
 static ng::NodeGraph graph;
 static ng::Host host(graph);
 
-// ---- MIDI: UART5 (TX = D6, RX = D5), per audioblok via host.audio (DaisyVizz platform/daisy/DaisyMidiUart.h) -----------------
+// ---- MIDI: UART5 (TX = D6, RX = D5), per audioblok via host.audio (Direk platform/daisy/DaisyMidiUart.h) -----------------
 static ng::DaisyMidiUart midiPort;
 
 // ---- QSPI-flash voor de patch ----------------------------------------------------------------------------------------
@@ -39,7 +39,7 @@ static ng::FlashStore<4096> store(qspi, 0);
 static_assert(2 * ng::FlashStore<4096>::kSlot <= 256 * 1024, "de vakken passen voor de app in de QSPI");
 
 // ---- USB-CDC naar de editor --------------------------------------------------------------------------------------------
-// Eigen commando's (los van DaisyVizz): 0x00 "DXC-..." 0x00 is geen geldig COBS-frame (de 'D' belooft 67 bytes zonder nul),
+// Eigen commando's (los van Direk): 0x00 "DXC-..." 0x00 is geen geldig COBS-frame (de 'D' belooft 67 bytes zonder nul),
 // dus de editor stuurt het nooit; de graph krijgt de bytes ook en weigert het frame.
 //   "DXC-BOOTLOADER"  (bootloader.py, `make flash`): naar de bootloader, zonder tijdslimiet tot er geflasht is
 //   "DXC-RESET"       (boottest.py): herstarten, net als de RESET-knop

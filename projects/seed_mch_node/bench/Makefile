@@ -4,8 +4,8 @@ TARGET = bench
 
 CPP_SOURCES = \
 	main.cpp \
-	../../../DaisyVizz/core/NodeGraph.cpp \
-	../../../DaisyVizz/core/NodeGraphDaisySP.cpp
+	../../../Direk/core/NodeGraph.cpp \
+	../../../Direk/core/NodeGraphDaisySP.cpp
 
 C_DEFS += -DNG_POOL_SDRAM -DNG_DAISYSP
 # make PAD=n: n bytes opvulling voor alle code (zie NG_PAD in main.cpp)
@@ -15,12 +15,12 @@ endif
 
 LIBDAISY_DIR = ../../../libDaisy/
 DAISYSP_DIR = ../../../DaisySP/
-DAISYVIZZ_DIR = ../../../DaisyVizz/
+DIREK_DIR = ../../../Direk/
 
-C_INCLUDES += -I$(DAISYVIZZ_DIR)/core
+C_INCLUDES += -I$(DIREK_DIR)/core
 
 APP_TYPE = BOOT_SRAM
-LDSCRIPT = $(DAISYVIZZ_DIR)/core/STM32H750IB_sram_bss.lds
+LDSCRIPT = $(DIREK_DIR)/core/STM32H750IB_sram_bss.lds
 
 SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core
 include $(SYSTEM_FILES_DIR)/Makefile

@@ -2,7 +2,7 @@
 
 Stuurt 0x00 "DXC-BOOTLOADER" 0x00 naar de USB-poort van de Daisy (zie BootCheck in main.cpp). Staat de app er nog niet op,
 is de poort bezet (bijv. door de editor) of is er geen Daisy, dan meldt het script dat en moet je zelf op RESET drukken;
-`make flash` wacht daar toch op. Los van DaisyVizz; nodig: pyserial.
+`make flash` wacht daar toch op. Los van Direk; nodig: pyserial.
 """
 import sys
 import time

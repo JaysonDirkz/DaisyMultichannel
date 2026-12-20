@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Firmware for a Daisy Seed (STM32H750) on the **DXC Mother** multichannel board. It runs a live-patchable
-node graph (`ng::NodeGraph`, from DaisyVizz in `../../DaisyVizz`) that a PC editor edits over USB-CDC, with UART MIDI in and out
+node graph (`ng::NodeGraph`, from Direk in `../../Direk`) that a PC editor edits over USB-CDC, with UART MIDI in and out
 and the patch saved to QSPI flash.
 
 ## Build / flash
@@ -20,7 +20,7 @@ DEBUG=1 make                  # debug build
   the code is ≈ 161 KB, more than the 128 KB internal flash. The bootloader keeps the app in QSPI from `0x90040000` and
   copies it to SRAM at boot. `make program-boot` installs the **2000 ms** bootloader (`BOOT_BIN` in the Makefile): it waits ≈ 2 s for DFU first, so RESET always gets you in, even when the app is stuck (e.g. an overloaded patch starves the main loop, where `BootCheck()` runs). The 10 ms variant boots faster but leaves `make flash` as the only way in. `make program` (ST-Link to internal flash) and the VS Code tasks
   `program` / `build_and_program` no longer work: libDaisy refuses them for a bootloader app.
-- Linker script: `../../DaisyVizz/core/STM32H750IB_sram_bss.lds` (`LDSCRIPT` in the Makefile). It is stock libDaisy's
+- Linker script: `../../Direk/core/STM32H750IB_sram_bss.lds` (`LDSCRIPT` in the Makefile). It is stock libDaisy's
   `STM32H750IB_sram.lds` with `.bss` in SRAM instead of DTCM, because the static data (≈ 229 KB) does not fit in the 128 KB DTCM.
 - DaisySP nodes: `USE_DAISYSP = 1` in the Makefile (`NodeGraphDaisySP.cpp`, `-DNG_DAISYSP`). `make USE_DAISYSP=0` builds without them
   (the editor then refuses those nodes), but the app type stays `BOOT_SRAM`.
@@ -29,7 +29,7 @@ DEBUG=1 make                  # debug build
 - Known warnings: `daisy_dxc_mother.h` uses `inline` variables (C++17) while the build uses `-std=gnu++14`. They're harmless.
 - Debugging: `.vscode/launch.json` (Cortex-Debug, ST-Link/openocd) loads `build/main.elf`. Its pre-launch task is
   `build_all_debug`. Not yet tried with the `BOOT_SRAM` build (the ELF now loads into SRAM, not internal flash).
-- There are no unit tests here. NodeGraph's own tests are in `../../DaisyVizz/test/`.
+- There are no unit tests here. NodeGraph's own tests are in `../../Direk/test/`.
 
 ## Dependencies (outside this folder)
 
@@ -41,16 +41,16 @@ After cloning: `git submodule update --init` (not `--recursive`: libDaisy's own 
 |---|---|---|
 | libDaisy (**modified**) | `../../libDaisy` (git submodule) | Must be on branch `TDM_multichannel_audio` (the commit this repo records; check with `git submodule status`): SAI2 TDM support in `src/per/sai.*`, both SAIs combined in one audio callback (`src/hid/audio.cpp`), and the board headers. Plain upstream libDaisy **won't compile** this project. After switching, run `git submodule update libDaisy` and rebuild libDaisy. The branch is on your fork, `JaysonDirkz/libDaisy` (which `.gitmodules` points to); add Electro-Smith's repo as `upstream` to pull their updates |
 | Board support `DaisyDxcMother` | `../../libDaisy/src/daisy_dxc_mother.h` | Seed init, I2C codec register tables, SAI2 8-ch TDM config |
-| UART MIDI | `../../DaisyVizz/platform/daisy/DaisyMidiUart.h` | `ng::DaisyMidiUart`, an `ng::MidiPort` for `ng::Host` on stock libDaisy's `UartHandler`: DMA circular RX into a ring, TX ring pushed without waiting into the UART's 16-byte FIFO, and its own restart of the DMA reception after a receive error. The fork's `uart.cpp` also restarts it inside libDaisy (framing/noise/overrun, e.g. plugging a cable in or out; before, MIDI in stayed dead until a reset). `MidiSimple` (`libDaisy/src/hid/MidiSimple.h`, your own driver) is no longer used here; the sibling projects still use their own copies |
+| UART MIDI | `../../Direk/platform/daisy/DaisyMidiUart.h` | `ng::DaisyMidiUart`, an `ng::MidiPort` for `ng::Host` on stock libDaisy's `UartHandler`: DMA circular RX into a ring, TX ring pushed without waiting into the UART's 16-byte FIFO, and its own restart of the DMA reception after a receive error. The fork's `uart.cpp` also restarts it inside libDaisy (framing/noise/overrun, e.g. plugging a cable in or out; before, MIDI in stayed dead until a reset). `MidiSimple` (`libDaisy/src/hid/MidiSimple.h`, your own driver) is no longer used here; the sibling projects still use their own copies |
 | `UartTxFifo` | `../../libDaisy/src/per/UartTxFifo.h` | Older header-only TX FIFO; not used by this project |
-| DaisySP | `../../DaisySP` (submodule, Electro-Smith's repo) | Must be on **master**, not the tag `v1.0.0`: DaisyVizz's `NodeGraphDaisySP.cpp` needs `LadderFilter` and `PitchShifter::Process(const float&)`. Rebuild after updating |
+| DaisySP | `../../DaisySP` (submodule, Electro-Smith's repo) | Must be on **master**, not the tag `v1.0.0`: Direk's `NodeGraphDaisySP.cpp` needs `LadderFilter` and `PitchShifter::Process(const float&)`. Rebuild after updating |
 | JasonDSP | `../../JasonDSP/JasonDSP.h` (submodule, `JaysonDirkz/JasonDSP`) | Header-only helpers (`Change`, `Clock`, `Slide`, `Lowpass`, `RMS`, `wrap`, `dbtoa`, ...). Included via `JASONDSP_DIR` in the Makefile. Sibling projects (`../MchMother`, ...) still have their own older copies |
-| NodeGraph engine | `../../DaisyVizz/core/` (submodule, `JaysonDirkz/DaisyVizz`) | `NodeGraph.cpp` and `NodeGraphDaisySP.cpp` compiled via the Makefile; `ng_types.h` is **generated**; also holds the linker script |
-| Node definitions | `../../DaisyVizz/shared/nodes.json` | Single source of truth; regenerate with `python3 tools/gen_header.py` (in `DaisyVizz/`) |
-| PC editor | `../../DaisyVizz/editor/editor.py` | Dear PyGui; `pip install dearpygui pyserial` |
-| Node reference | `../../DaisyVizz/NODES.md`, `../../DaisyVizz/core/README.md` | Full node list and integration API |
+| NodeGraph engine | `../../Direk/core/` (submodule, `JaysonDirkz/Direk`) | `NodeGraph.cpp` and `NodeGraphDaisySP.cpp` compiled via the Makefile; `ng_types.h` is **generated**; also holds the linker script |
+| Node definitions | `../../Direk/shared/nodes.json` | Single source of truth; regenerate with `python3 tools/gen_header.py` (in `Direk/`) |
+| PC editor | `../../Direk/editor/editor.py` | Dear PyGui; `pip install dearpygui pyserial` |
+| Node reference | `../../Direk/NODES.md`, `../../Direk/core/README.md` | Full node list and integration API |
 
-DaisyVizz is its own repo: change it there (in `../../DaisyVizz`, commit and push), then commit the new submodule commit here.
+Direk is its own repo: change it there (in `../../Direk`, commit and push), then commit the new submodule commit here.
 Changes to `NodeGraph.*` affect this firmware directly.
 
 ## Hardware / audio layout
@@ -68,8 +68,8 @@ Changes to `NodeGraph.*` affect this firmware directly.
 
 ## Runtime architecture (`main.cpp`)
 
-`main.cpp` only holds what belongs to this hardware. The work around the graph is done by DaisyVizz's `core/NodeGraphHost.h`
-(header-only, no libDaisy, so DaisyVizz also works on other MCUs): `ng::Host` (audio callback, MIDI per block, editor ring, main loop)
+`main.cpp` only holds what belongs to this hardware. The work around the graph is done by Direk's `core/NodeGraphHost.h`
+(header-only, no libDaisy, so Direk also works on other MCUs): `ng::Host` (audio callback, MIDI per block, editor ring, main loop)
 and `ng::FlashStore` (load/save), plus `platform/daisy/DaisyMidiUart.h` (UART MIDI). `main.cpp` provides the hookups: `midiPort`
 (`ng::DaisyMidiUart` on UART5), `Qspi` (an `ng::Flash`),
 the clock (`System::GetTick`), `UsbRx`/`UsbWrite`, the profiler timer, `IrqPriorities()`, `BootCheck()` and the LED.
@@ -79,7 +79,7 @@ the clock (`System::GetTick`), `UsbRx`/`UsbWrite`, the profiler timer, `IrqPrior
    `graph.midiIn(raw, n)`, so a message counts in the same block. NodeGraph's parser handles running status, realtime bytes and sysex.
 2. The block: `graph.process()`, timed into `graph.stats.max_load_us` (the editor shows this as cpu%). A block that computes longer than it
    lasts counts as an overrun (`graph.stats.overruns`, cleared after each STATS). What happens then is picked in the editor (list
-   "overload: ..." in the Device menu, DaisyVizz command OVERLOAD; saved with the patch): 0 = keep processing (ragged; default),
+   "overload: ..." in the Device menu, Direk command OVERLOAD; saved with the patch): 0 = keep processing (ragged; default),
    1 = skip the next block with silence, 2 = skip it and repeat the previous block, 3 = half speed (half the samples, each played twice)
    until it fits again. Modes 0 and 3 skip a block after 4 late ones in a row. Every skip lasts until the main loop has done one full
    round, so the editor keeps working and removing a box recovers everything. Tested on the Daisy up to 40 ladders (~300%).
@@ -108,7 +108,7 @@ length, CRC32) and the image from `graph.serialize()`. `store.begin(graph)` (bef
 slot into `graph.blobBuffer()` (SDRAM; no RAM copy). SAVE writes the other slot with the header last, so a power cut during a SAVE leaves
 the previous patch; an image equal to the loaded one writes nothing; only 4 KB sectors that differ are erased and written. It runs in
 steps from `poll()` (one sector erase or write per call), so the editor keeps getting its meters in between; the code runs from SRAM, so
-audio and MIDI keep going. The image (DaisyVizz protocol 25) holds only the program, the cells the editor manages (constants, knob/slider/
+audio and MIDI keep going. The image (Direk protocol 25) holds only the program, the cells the editor manages (constants, knob/slider/
 numbox values, triggers; state such as phases and counters starts at 0 after a reboot) and the used part of the meta, so a few KB.
 The bootloader leaves the first 256 KB of QSPI untouched (the app starts at `0x90040000`), so they don't clash.
 When the image format changes (as with protocol 25), the Daisy rejects the old patch once at boot and starts empty.
@@ -127,7 +127,7 @@ and a big part (buffers and large DaisySP objects). `-DNG_POOL_SDRAM` (Makefile 
 - `main.cpp`: app (see above).
 - `bootloader.py`: used by `make flash`. Sends `0x00 "DXC-BOOTLOADER" 0x00` to the Daisy's USB port (VID/PID 0483:5740). `BootCheck()` in `main.cpp`
   recognises it (an invalid COBS frame, so the editor never sends it) and calls `System::ResetToBootloader(DAISY_INFINITE_TIMEOUT)`.
-  This is deliberately outside DaisyVizz. It fails if the editor has the port open. Its `send()` is shared with `boottest.py`.
+  This is deliberately outside Direk. It fails if the editor has the port open. Its `send()` is shared with `boottest.py`.
 - `boottest.py reset N` / `boottest.py flash N`: restarts the Daisy N times (`0x00 "DXC-RESET" 0x00` = like the RESET button, or
   `make flash`) and checks that the port opens and answers PING each time. Stops at the first failure (then press RESET).
 - `bench/`: benchmark firmware for the NodeGraph interpreter. `python bench/run.py` (editor closed) builds and flashes it, prints cycles
@@ -136,11 +136,11 @@ and a big part (buffers and large DaisySP objects). `-DNG_POOL_SDRAM` (Makefile 
   instead (block and island), to measure the execution core per type. `--krate`: modulation (lfo -> map -> ladder/VCA) at audio
   rate against an emulated control rate with smoothing. `--seq`: `sequencer/sequencer.json` as is against an emulated block-rate
   metro and against the metro forced to block-rate (`forced`). `pong.json` is the Daisy's PONG for the compiler;
-  delete it to fetch a fresh one (normal firmware must be running). Results are in DaisyVizz `DESIGN.md`.
+  delete it to fetch a fresh one (normal firmware must be running). Results are in Direk `DESIGN.md`.
 - `patch.json`: a patch saved by the editor (format `version: 2`, nodes with `uid/type/args/pos`). Load it in the editor. It is not used in the build.
 
 ## Conventions
 
-- Code comments and the DaisyVizz docs are in **Dutch**. Follow that when editing existing comments.
-- Keep `main.cpp` to hardware hookups. Anything DaisyVizz-generic belongs in DaisyVizz (`core/NodeGraphHost.h`), without libDaisy.
+- Code comments and the Direk docs are in **Dutch**. Follow that when editing existing comments.
+- Keep `main.cpp` to hardware hookups. Anything Direk-generic belongs in Direk (`core/NodeGraphHost.h`), without libDaisy.
 - Sibling projects in `../` (`MchMother`, `MchMother_efx`, `seed_mch_midi`, ...) use the same board. They still have their own older `Midi.h`/`JasonDSP.h` copies (without the running-status fixes) and are useful for comparison.
