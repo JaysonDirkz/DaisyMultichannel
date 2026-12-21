@@ -1,11 +1,12 @@
 #N canvas 0 50 1000 700 12;
-#X obj 20 10 inlet @nr 0;
-#X obj 90 10 inlet @nr 1;
-#X obj 160 10 inlet @nr 2;
+#X obj 20 10 inlet~ @nr 0;
+#X obj 90 10 inlet~ @nr 1;
+#X obj 160 10 inlet~ @nr 2;
 #X obj 20 70 wrap;
-#X obj 230 10 inlet @nr 3;
+#X obj 230 10 inlet~ @nr 3;
 #X obj 20 120 latch;
-#X obj 20 170 outlet @nr 0;
+#X obj 20 170 outlet~ @nr 0;
+#X obj 10 230 direk/daisy version 4;
 #X connect 0 0 3 0;
 #X connect 1 0 3 1;
 #X connect 2 0 3 2;

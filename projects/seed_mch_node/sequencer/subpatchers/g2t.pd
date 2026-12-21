@@ -1,10 +1,11 @@
 #N canvas 0 50 1000 700 12;
-#X obj 164 119 inlet @nr 0 @name in1;
-#X obj 164 260 outlet @nr 0 @name gt1;
-#X obj 164 164 delta @name delta1;
-#X obj 164 206 > 0 @name gt1;
-#X obj 247 206 < 0 @name lt1;
-#X obj 247 257 outlet @nr 1 @name lt1;
+#X obj 164 119 inlet~ @nr 0;
+#X obj 164 260 outlet~ @nr 0;
+#X obj 164 164 delta~;
+#X obj 164 206 >~;
+#X obj 247 206 <~;
+#X obj 247 257 outlet~ @nr 1;
+#X obj 10 320 direk/daisy version 4;
 #X connect 0 0 2 0;
 #X connect 2 0 3 0;
 #X connect 2 0 4 0;
