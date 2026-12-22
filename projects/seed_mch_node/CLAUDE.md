@@ -98,7 +98,7 @@ without serial number, e.g. COM10). Measured with `boottest.py`: 20/20 resets an
 **Profiler:** `ProfInit()` sets up TIM5 at 19997 Hz (not a multiple of the 1 kHz block rate, priority 0, above the audio DMA) and
 `graph.setProfiler()`. When the editor's "CPU per Box" checkbox (View menu) is on, the timer runs and each tick calls `graph.profileSample()`.
 The period must be given to `TimerHandle::Init`: with auto-reload preload, a later `SetPeriod` only applies after the first overflow (~18 s).
-Measured with patch.json: about +2% cpu while on, 0 while off.
+Measured with `patch.direk`: about +2% cpu while on, 0 while off.
 
 **Main loop:** `host.loop(now)`: the bytes `UsbRx` (interrupt) put in the Host's 4 KB ring go to `graph.feed()`, then `graph.poll(now)`
 sends values, dumps, saves and stats to the editor. Then the LED heartbeat.
@@ -131,13 +131,13 @@ and a big part (buffers and large DaisySP objects). `-DDIREK_POOL_SDRAM` (Makefi
 - `boottest.py reset N` / `boottest.py flash N`: restarts the Daisy N times (`0x00 "DXC-RESET" 0x00` = like the RESET button, or
   `make flash`) and checks that the port opens and answers PING each time. Stops at the first failure (then press RESET).
 - `bench/`: benchmark firmware for the Engine interpreter. `python bench/run.py` (editor closed) builds and flashes it, prints cycles
-  per instruction per sample for test patches (`gen_patches.py`: 100× `+`, 100× `phasor`, 24× `ladder`, patch.json) and for a block-execution
+  per instruction per sample for test patches (`gen_patches.py`: 100× `+`, 100× `phasor`, 24× `ladder`, `patch.direk`) and for a block-execution
   prototype, then flashes the normal firmware back (`--keep` leaves the benchmark on). `--ops`: a chain of 16 per audio node type
   instead (block and island), to measure the execution core per type. `--krate`: modulation (lfo -> map -> ladder/VCA) at audio
-  rate against an emulated control rate with smoothing. `--seq`: `sequencer/sequencer.json` as is against an emulated block-rate
+  rate against an emulated control rate with smoothing. `--seq`: `bench/seq_metro.direk` (fixed copy of the sequencer of 2026-12-19) as is against an emulated block-rate
   metro and against the metro forced to block-rate (`forced`). `pong.json` is the Daisy's PONG for the compiler;
   delete it to fetch a fresh one (normal firmware must be running). Results are in Direk `DESIGN.md`.
-- `patch.json`: a patch saved by the editor (format `version: 2`, nodes with `uid/type/args/pos`). Load it in the editor. It is not used in the build.
+- `patch.direk`: a patch saved by the editor (format: see Direk `editor/patchfile.py`). Load it in the editor. It is not used in the build.
 
 ## Conventions
 

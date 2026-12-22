@@ -1,0 +1,19 @@
+{"format": "direk", "version": 5, "update_hz": 10,
+ "nodes": [
+  {"id": 1, "type": "adc", "args": [0], "pos": [314, 77]},
+  {"id": 2, "type": "dac", "args": [0], "pos": [268, 241]},
+  {"id": 3, "type": "patcher", "args": ["rara"], "pos": [299, 150]}],
+ "wires": [
+  [1, 0, 3, 0],
+  [3, 0, 2, 0]],
+ "subs": {
+  "rara": {
+   "nodes": [
+    {"id": 1, "type": "inlet", "args": [0], "pos": [20, 10]},
+    {"id": 2, "type": "change", "pos": [20, 70]},
+    {"id": 3, "type": "delta", "pos": [20, 120]},
+    {"id": 4, "type": "outlet", "args": [0], "pos": [20, 170]}],
+   "wires": [
+    [1, 0, 2, 0],
+    [2, 0, 3, 0],
+    [3, 0, 4, 0]]}}}

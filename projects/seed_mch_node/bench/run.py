@@ -4,7 +4,7 @@
     python run.py --keep     de benchmark laten staan
     python run.py --align "..."  extra compileropties, bijv. "-falign-loops=8 -falign-jumps=8"
     python run.py --krate    modulatie: audio-rate tegenover nagebootste control-rate met smoothing (zie gen_patches.py)
-    python run.py --seq      sequencer.json: metro per sample, nagebootst block-rate, met de hand geforceerd (forced), alleen de metro
+    python run.py --seq      seq_metro.direk: metro per sample, nagebootst block-rate, met de hand geforceerd (forced), alleen de metro
     python run.py --ops      per audionode een keten van 16 (blok en eiland), om de uitvoerkern per node te meten
     python run.py --pad N    alle code N bytes verder in het geheugen (meten hoeveel de plek uitmaakt; zie DIREK_PAD in main.cpp)
 """

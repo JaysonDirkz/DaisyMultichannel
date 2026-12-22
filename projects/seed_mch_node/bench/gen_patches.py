@@ -9,6 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "../../../Direk/editor"))
 from compiler import Graph, Device, TMP_GET, TMP_PUT, ZS, LOOKUP, max_args  # noqa: E402
 from nodespec import CTRL_PURE  # noqa: E402
+import patchfile  # noqa: E402
 
 N_ADD, N_PHASOR, N_LADDER = 100, 100, 24
 
@@ -207,10 +208,10 @@ def main():
         ("fb20blk", fb(20, True)),
         ("fb20", fb(20, False)),
     ]
-    pj = os.path.join(HERE, "../patch.json")
+    pj = os.path.join(HERE, "../patch.direk")
     if os.path.exists(pj):
         if "--ops" not in sys.argv:
-            patches.append(("patch_json", Graph.from_dict(json.load(open(pj, encoding="utf-8")))))
+            patches.append(("patch", Graph.from_dict(patchfile.read(pj))))
     out = ["// gegenereerd door gen_patches.py: frames voor graph.feed(), per patch", "#pragma once", "#include <stdint.h>", ""]
     table = []
     # elke patch twee keer: met blokken, en als een groot eiland (_isl: de compiler zonder tmp-ops, alles per sample)
@@ -268,7 +269,8 @@ def out_krate(pong):
     write_h(out, table, [48])
 
 
-# --seq: ../sequencer/sequencer.json zoals hij is, tegenover dezelfde patch met de metro (subpatcher: phasor, alles erachter per
+# --seq: seq_metro.direk (de sequencer van 2026-12-19, vaste testpatch: de box-nummers hieronder horen erbij)
+# zoals hij is, tegenover dezelfde patch met de metro (subpatcher: phasor, alles erachter per
 # sample) vervangen door een knob die de bench in tempo aan en uit zet (een block-rate metro: de keten erachter gaat naar het
 # blokdeel), plus wat die metro zelf een keer per blok kost (alleen nrpn -> * -> map -> metro, process(1))
 SEQ_METRO, SEQ_COUNTER, SEQ_PERIOD = 202, 203, 20     # periode in blokken (bench: eerste helft hoog)
@@ -278,9 +280,9 @@ SEQ_EVENT = {"counter", "sah", "latch", "mc.==", "mc.split", "midi.sysexout"}
 def out_seq(pong):
     out = ["// gegenereerd door gen_patches.py --seq", "#pragma once", "#include <stdint.h>", ""]
     table = []
-    path = os.path.join(HERE, "../sequencer/sequencer.json")
+    path = os.path.join(HERE, "seq_metro.direk")
     for mode in ("audio", "block", "forced", "metro"):
-        g = Graph.from_dict(json.load(open(path, encoding="utf-8")))
+        g = Graph.from_dict(patchfile.read(path))
         knobs, pulse, once = [], 0, 0
         if mode == "block":
             outs = [l for l in g.links if l[0] == SEQ_METRO]
