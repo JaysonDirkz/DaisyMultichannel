@@ -7,3 +7,6 @@ __pycache__/
 # Manufacturer datasheets: not ours to redistribute, keep them local
 hardware/**/adau1979.pdf
 hardware/**/*datasheet*.pdf
+
+# patches van de editor
+projects/**/*.direk
