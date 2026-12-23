@@ -1,4 +1,4 @@
-{"format": "direk", "version": 5,
+{"format": "direk", "version": 6,
  "nodes": [
   {"id": 1, "type": "inlet", "args": [0], "pos": [20, 10]},
   {"id": 2, "type": "inlet", "args": [1], "pos": [90, 10]},

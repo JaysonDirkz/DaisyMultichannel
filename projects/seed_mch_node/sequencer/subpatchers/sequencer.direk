@@ -1,4 +1,4 @@
-{"format": "direk", "version": 5,
+{"format": "direk", "version": 6,
  "nodes": [
   {"id": 1, "type": "read", "args": ["seq"], "pos": [106, 290]},
   {"id": 2, "type": "read", "args": ["seqVel"], "pos": [271, 292]},
