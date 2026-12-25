@@ -1,4 +1,4 @@
-{"format": "direk", "version": 6, "update_hz": 2,
+{"format": "direk", "version": 6, "update_hz": 30,
  "nodes": [
   {"id": 1, "type": "adc", "args": [0], "pos": [433.1579540956075, 490.6721973826219]},
   {"id": 2, "type": "dac", "args": [2], "pos": [75.52119859536646, 380.0615397450948]},
