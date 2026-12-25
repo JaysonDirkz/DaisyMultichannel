@@ -77,11 +77,14 @@ the clock (`System::GetTick`), `UsbRx`/`UsbWrite`, the profiler timer, `IrqPrior
 **Audio interrupt:** `AudioCallback` only calls `host.audio(in, out, size)`. That does, in order:
 1. MIDI in: the bytes the UART received (`DaisyMidiUart`'s ring, filled by libDaisy's DMA callback) to
    `graph.midiIn(raw, n)`, so a message counts in the same block. Engine's parser handles running status, realtime bytes and sysex.
-2. The block: `graph.process()`, timed into `graph.stats.max_load_us` (the editor shows this as cpu%). A block that computes longer than it
+2. The block: `graph.process()`, timed into `graph.stats.max_load_us` (the editor shows this as cpu%).
+   The time includes the rest of the audio interrupt (libDaisy's sample conversion for 10 in/10 out and MIDI, ≈ 38 us per block):
+   `direk::DaisyAudioTime` (`platform/daisy/DaisyAudioTime.h`) times the whole interrupt and reports it to the Host. A block that computes longer than it
    lasts counts as an overrun (`graph.stats.overruns`, cleared after each STATS). What happens then is picked in the editor (list
    "overload: ..." in the Device menu, Direk command OVERLOAD; saved with the patch): 0 = keep processing (ragged; default),
    1 = skip the next block with silence, 2 = skip it and repeat the previous block, 3 = half speed (half the samples, each played twice)
-   until it fits again. Modes 0 and 3 skip a block after 4 late ones in a row. Every skip lasts until the main loop has done one full
+   until it fits again. Modes 0 and 3 skip a block after 4 late ones in a row.
+   In every mode the main loop is entitled to 2% of the time: when it falls a whole block short (load above ≈ 98%), one block is skipped. Every skip lasts until the main loop has done one full
    round, so the editor keeps working and removing a box recovers everything. Tested on the Daisy up to 40 ladders (~300%).
 3. MIDI out: `graph.midiOut()` / `graph.sysexOut()` to the port's TX ring, only while it has room (otherwise the message waits in
    the graph), then `flush()` puts it in the UART's 16-byte TX FIFO without waiting.
@@ -101,7 +104,9 @@ The period must be given to `TimerHandle::Init`: with auto-reload preload, a lat
 Measured with `patch.direk`: about +2% cpu while on, 0 while off.
 
 **Main loop:** `host.loop(now)`: the bytes `UsbRx` (interrupt) put in the Host's 4 KB ring go to `graph.feed()`, then `graph.poll(now)`
-sends values, dumps, saves and stats to the editor. Then the LED heartbeat.
+sends values, dumps, saves and stats to the editor (batched by `host.setWriter`, up to 1 KB per USB transfer). When the ring is nearly full,
+`direk::daisyUsbHold` (`platform/daisy/DaisyUsbFlow.h`) NAKs the USB endpoint so the PC waits; it lets go after 250 blocks without a main loop round, so
+`make flash` still works with a stuck main loop. Then the LED heartbeat.
 
 **Persistence:** `direk::FlashStore<4096> store(qspi, 0)`: two slots of 60 KB at QSPI offset 0 and 60 KB, each a header (sequence number,
 length, CRC32) and the image from `graph.serialize()`. `store.begin(graph)` (before audio starts) hooks up SAVE and loads the newest valid

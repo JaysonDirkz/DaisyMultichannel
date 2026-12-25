@@ -5,7 +5,9 @@
 #include "daisy_dxc_mother.h"
 #include "Engine.h"
 #include "Host.h"
+#include "DaisyAudioTime.h"
 #include "DaisyMidiUart.h"
+#include "DaisyUsbFlow.h"
 
 using namespace daisy;
 
@@ -119,7 +121,8 @@ int main(void) {
   }
 
   graph.init(kSampleRate);
-  graph.setWriter(UsbWrite);
+  host.setWriter(UsbWrite);
+  host.setRxHold(direk::daisyUsbHold);          // ring bijna vol: de pc laten wachten
   host.setClock(Ticks, System::GetTickFreq() / 1000000);
   host.setMidi(&midiPort);
   ProfInit();
@@ -128,6 +131,7 @@ int main(void) {
   hw.SetAudioBlockSize(kBlock);
   hw.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
   IrqPriorities();                               // voor de audio start (zie hierboven)
+  direk::DaisyAudioTime::begin(host, Ticks);     // cpu-meting over de hele audio-interrupt, ook libDaisy's omzetting
   hw.StartAudio(AudioCallback);                  // eerst de audio: die hoeft niet op USB te wachten
 
   hw.seed.usb_handle.Init(UsbHandle::FS_INTERNAL);

@@ -7,7 +7,7 @@ CPP_SOURCES = \
 	../../../Direk/core/Engine.cpp \
 	../../../Direk/core/EngineDaisySP.cpp
 
-C_DEFS += -DDIREK_POOL_SDRAM -DDIREK_DAISYSP
+C_DEFS += -DDIREK_POOL_SDRAM -DDIREK_DAISYSP -DDIREK_DTCM
 # make PAD=n: n bytes opvulling voor alle code (zie DIREK_PAD in main.cpp)
 ifdef PAD
 C_DEFS += -DDIREK_PAD=$(PAD)
