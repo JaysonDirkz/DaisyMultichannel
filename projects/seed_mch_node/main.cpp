@@ -21,7 +21,7 @@ static direk::DaisyMidiUart midiPort;
 
 // ---- QSPI-flash voor de patch ----------------------------------------------------------------------------------------
 // De code draait uit het SRAM (BOOT_SRAM), dus wissen/schrijven legt niets stil: audio en MIDI lopen door.
-// Twee vakken van 36 kB vanaf offset 0 (FlashStore: bestand tegen stroomuitval); de bootloader gebruikt de QSPI pas vanaf 256 kB.
+// Twee vakken van 60 kB vanaf offset 0 (FlashStore: bestand tegen stroomuitval); de bootloader gebruikt de QSPI pas vanaf 256 kB.
 struct Qspi : direk::Flash {
   bool read(uint32_t off, uint8_t* dst, uint32_t n) override {
     uint8_t* p = (uint8_t*)hw.seed.qspi.GetData(off);

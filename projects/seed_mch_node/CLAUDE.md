@@ -25,7 +25,7 @@ DEBUG=1 make                  # debug build
 - DaisySP nodes: `USE_DAISYSP = 1` in the Makefile (`EngineDaisySP.cpp`, `-DDIREK_DAISYSP`). `make USE_DAISYSP=0` builds without them
   (the editor then refuses those nodes), but the app type stays `BOOT_SRAM`.
 - libDaisy and DaisySP must be built first (`make` in `../../libDaisy` and `../../DaisySP`, or the task `build_all`).
-- Typical size: SRAM ≈ 79% of 480 KB (code + `.bss`), DTCM ≈ 1%, SDRAM ≈ 60 MB (Engine's big pool).
+- Typical size: SRAM ≈ 85% of 480 KB (code + `.bss`), DTCM ≈ 70% (prepared program; the rest is stack), SDRAM ≈ 60 MB (Engine's big pool).
 - Known warnings: `daisy_dxc_mother.h` uses `inline` variables (C++17) while the build uses `-std=gnu++14`. They're harmless.
 - Debugging: `.vscode/launch.json` (Cortex-Debug, ST-Link/openocd) loads `build/main.elf`. Its pre-launch task is
   `build_all_debug`. Not yet tried with the `BOOT_SRAM` build (the ELF now loads into SRAM, not internal flash).
@@ -103,7 +103,7 @@ Measured with `patch.direk`: about +2% cpu while on, 0 while off.
 **Main loop:** `host.loop(now)`: the bytes `UsbRx` (interrupt) put in the Host's 4 KB ring go to `graph.feed()`, then `graph.poll(now)`
 sends values, dumps, saves and stats to the editor. Then the LED heartbeat.
 
-**Persistence:** `direk::FlashStore<4096> store(qspi, 0)`: two slots of 36 KB at QSPI offset 0 and 36 KB, each a header (sequence number,
+**Persistence:** `direk::FlashStore<4096> store(qspi, 0)`: two slots of 60 KB at QSPI offset 0 and 60 KB, each a header (sequence number,
 length, CRC32) and the image from `graph.serialize()`. `store.begin(graph)` (before audio starts) hooks up SAVE and loads the newest valid
 slot into `graph.blobBuffer()` (SDRAM; no RAM copy). SAVE writes the other slot with the header last, so a power cut during a SAVE leaves
 the previous patch; an image equal to the loaded one writes nothing; only 4 KB sectors that differ are erased and written. It runs in
@@ -113,7 +113,7 @@ numbox values, triggers; state such as phases and counters starts at 0 after a r
 The bootloader leaves the first 256 KB of QSPI untouched (the app starts at `0x90040000`), so they don't clash.
 When the image format changes (as with protocol 25), the Daisy rejects the old patch once at boot and starts empty.
 
-**Memory:** Engine has one memory pool in two parts that the editor lays out: a fast part (48 KB, internal RAM, starts with the cells)
+**Memory:** Engine has one memory pool in two parts that the editor lays out: a fast part (56 KB, internal RAM, starts with the cells)
 and a big part (buffers and large DaisySP objects). `-DDIREK_POOL_SDRAM` (Makefile `C_DEFS`) puts the big part in SDRAM (all of it minus a
 4 MB reserve for `DSY_SDRAM_BSS`, ≈ 60 MB). Without it, the build will not fit in internal RAM.
 

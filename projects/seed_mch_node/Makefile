@@ -9,7 +9,7 @@ CPP_SOURCES = \
 # buffers (nodes buffer/read/write) staan in de SDRAM: 4 MB past niet in het interne RAM
 # (libDaisy's core Makefile leest alleen C_DEFS, niet C_DEFS)
 C_DEFS += -DDIREK_POOL_SDRAM
-# voorbereid programma en profilertellers in het DTCM: scheelt SRAM
+# voorbereid programma in het DTCM: anders past het SRAM niet
 C_DEFS += -DDIREK_DTCM
 
 # Library Locations
