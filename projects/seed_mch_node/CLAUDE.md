@@ -83,7 +83,8 @@ the clock (`System::GetTick`), `UsbRx`/`UsbWrite`, the profiler timer, `IrqPrior
    lasts counts as an overrun (`graph.stats.overruns`, cleared after each STATS). What happens then is picked in the editor (list
    "overload: ..." in the Device menu, Direk command OVERLOAD; saved with the patch): 0 = keep processing (ragged; default),
    1 = skip the next block with silence, 2 = skip it and repeat the previous block, 3 = half speed (half the samples, each played twice)
-   until it fits again. Modes 0 and 3 skip a block after 4 late ones in a row.
+   until it fits again, 4 = lower sample rate (one sample per block fewer each block until it fits, interpolated back to 48; pitch and
+   tempo stay the same, Direk DESIGN.md "Overbelasting"). Modes 0 and 3 (and 4 at its minimum of 12 samples) skip a block after 4 late ones in a row.
    In every mode the main loop is entitled to 2% of the time: when it falls a whole block short (load above ≈ 98%), one block is skipped. Every skip lasts until the main loop has done one full
    round, so the editor keeps working and removing a box recovers everything. Tested on the Daisy up to 40 ladders (~300%).
 3. MIDI out: `graph.midiOut()` / `graph.sysexOut()` to the port's TX ring, only while it has room (otherwise the message waits in
