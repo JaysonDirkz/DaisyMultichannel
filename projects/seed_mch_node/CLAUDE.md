@@ -61,7 +61,12 @@ Changes to `Engine.*` affect this firmware directly.
 - Audio callback channels: `in/out[0..1]` = onboard Seed codec (SAI1), `in/out[2..9]` = DXC Mother codecs (SAI2).
   That gives 10 in and 10 out, which matches Engine's `io.adc`/`io.dac` = 10 in `nodes.json`. If you change the channel count,
   change both.
-- Block size 48, sample rate 48 kHz (`BS`, `SR`/`FSR` in `main.cpp`). The CPU runs at 480 MHz: `hw.Init(true)` (`DaisyDxcMother::Init(bool boost)`
+- Sample rate (16, 32, 48, 96 kHz) and block size (8..128) are picked in the editor (Device menu, Direk command AUDIO) and saved with the
+  patch; default 48 kHz, 48. `StartAudio(rate, block)` in `main.cpp` switches: `hw.ChangeAudio()` (libDaisy fork) stops the audio and
+  sets the codecs and clocks. MCLK is 512 fs, 256 fs at 96 kHz. **192 kHz is impossible on this board**: the AK4438 then takes 4 channels
+  per data line and all 8 are on one line. The Seed's own codec (AK4556) detects the rate; a Seed 1.1 (WM8731) would need its rate
+  register set above 48 kHz. Measured with the sequencer (one block, whole interrupt): 48/48 18%, 48/8 38%, 96/48 36%, 96/8 77%.
+- The CPU runs at 480 MHz: `hw.Init(true)` (`DaisyDxcMother::Init(bool boost)`
   in the libDaisy fork; the other projects keep the default 400 MHz).
 - MIDI: UART5, TX = D6, RX = D5. On a successful init it sends SysEx `F0 'DXCinit' F7`.
 - The LED blinks at 1 Hz as a heartbeat (`led_process`).

@@ -4,6 +4,7 @@
 // interruptprioriteiten, de eigen USB-commando's en de LED.
 #include "daisy_dxc_mother.h"
 #include "Engine.h"
+#define DIREK_HOST_BLOCK_MAX 128                // de overbelastingsmodi ook bij de langste blokken
 #include "Host.h"
 #include "DaisyAudioTime.h"
 #include "DaisyMidiUart.h"
@@ -11,8 +12,11 @@
 
 using namespace daisy;
 
-static constexpr size_t kBlock = 48;            // samples per audioblok (1 ms)
-static constexpr float kSampleRate = 48000.f;
+// Samplerate en blokgrootte kiest de editor (bewaard met de patch); hiermee begint een lege Daisy. 192 kHz kan niet: de DAC van
+// het DXC Mother-board neemt dan maar 4 kanalen per datalijn aan, en alle 8 zitten op een lijn.
+static constexpr uint32_t kRates[] = {16000, 32000, 48000, 96000};
+static constexpr uint16_t kBlockMin = 8, kBlockMax = 128, kBlock = 48;
+static constexpr uint32_t kSampleRate = 48000;
 
 static DaisyDxcMother hw;
 static direk::Engine graph;
@@ -103,6 +107,16 @@ static void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer
   host.audio(in, out, size);                     // MIDI in, het blok (overbelastingsmodi, cpu-meting), MIDI uit
 }
 
+// Audio (opnieuw) starten met deze samplerate en blokgrootte: bij het opstarten en als de editor iets anders kiest.
+static void StartAudio(uint32_t rate, uint16_t block) {
+  using SR = SaiHandle::Config::SampleRate;
+  const SR sr = rate == 16000 ? SR::SAI_16KHZ : rate == 32000 ? SR::SAI_32KHZ : rate == 96000 ? SR::SAI_96KHZ : SR::SAI_48KHZ;
+  hw.ChangeAudio(sr, block);                     // stopt de audio en zet de codecs om
+  host.setAudio(rate, block);
+  IrqPriorities();                               // voor de audio start; het omzetten zet ze terug
+  hw.StartAudio(AudioCallback);
+}
+
 static uint32_t Ticks() { return System::GetTick(); }
 
 static void Heartbeat(uint32_t now) {                  // hartslag: 1 Hz
@@ -120,19 +134,20 @@ int main(void) {
     midiPort.flush();
   }
 
-  graph.init(kSampleRate);
+  graph.init((float)kSampleRate);
   host.setWriter(UsbWrite);
   host.setRxHold(direk::daisyUsbHold);          // ring bijna vol: de pc laten wachten
   host.setClock(Ticks, System::GetTickFreq() / 1000000);
   host.setMidi(&midiPort);
   ProfInit();
+  host.setAudioModes(StartAudio, kRates, sizeof kRates / sizeof kRates[0], kBlockMin, kBlockMax, kSampleRate, kBlock);
   store.begin(graph);                            // de bewaarde patch, voor de audio start
+  uint32_t rate = kSampleRate;
+  uint16_t block = kBlock;
+  graph.takeAudio(&rate, &block);                // de keuze die bij die patch hoort
 
-  hw.SetAudioBlockSize(kBlock);
-  hw.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
-  IrqPriorities();                               // voor de audio start (zie hierboven)
   direk::DaisyAudioTime::begin(host, Ticks);     // cpu-meting over de hele audio-interrupt, ook libDaisy's omzetting
-  hw.StartAudio(AudioCallback);                  // eerst de audio: die hoeft niet op USB te wachten
+  StartAudio(rate, block);                       // eerst de audio: die hoeft niet op USB te wachten
 
   hw.seed.usb_handle.Init(UsbHandle::FS_INTERNAL);
   System::Delay(500);
