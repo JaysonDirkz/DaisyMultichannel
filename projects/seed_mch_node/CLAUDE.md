@@ -22,9 +22,11 @@ DEBUG=1 make                  # debug build
   copies it to SRAM at boot. `make program-boot` installs the **2000 ms** bootloader (`BOOT_BIN` in the Makefile): it waits ≈ 2 s for DFU first, so RESET always gets you in, even when the app is stuck (e.g. an overloaded patch starves the main loop, where `BootCheck()` runs). The 10 ms variant boots faster but leaves `make flash` as the only way in. `make program` (ST-Link to internal flash) and the VS Code tasks
   `program` / `build_and_program` no longer work: libDaisy refuses them for a bootloader app.
 - QSPI layout (8 MB): `0..256 KB` patches (`FlashStore`), app from `0x90040000` (at most 480 KB), USB drive image from `0x900C0000`
-  to the end. `direk::DaisyUsbDrive` (`../../Direk/platform/daisy/DaisyUsbDrive.h`) shows the image as a read-only drive next to the serial
+  to the end. `direk::DaisyUsb` (`../../Direk/platform/daisy/DaisyUsb.h`) shows the image as a read-only drive next to the serial
   port; without an image the Daisy enumerates as serial only. `Qspi::erase/write` hold a `DaisyUsbDrive::Pause`: the memory-mapped window the
-  drive reads from is gone during a write. With the drive the USB serial number ends in `D`, so Windows gives it another COM number.
+  drive reads from is gone during a write. With the drive the USB serial number gets a `D`, so Windows gives it another COM number.
+- USB audio: `direk::DaisyUsb::setAudio` (called from `StartAudio` with the audio stopped) turns the port into an 8-channel UAC1 sound card when the patch
+  asks for it. A new layout re-enumerates the device with another serial number, so the COM number changes too. Needs `USBD_MAX_NUM_INTERFACES >= 5` in libDaisy.
 - Linker script: `../../Direk/core/STM32H750IB_sram_bss.lds` (`LDSCRIPT` in the Makefile). It is stock libDaisy's
   `STM32H750IB_sram.lds` with `.bss` in SRAM instead of DTCM, because the static data (≈ 229 KB) does not fit in the 128 KB DTCM.
 - DaisySP nodes: `USE_DAISYSP = 1` in the Makefile (`EngineDaisySP.cpp`, `-DDIREK_DAISYSP`). `make USE_DAISYSP=0` builds without them
@@ -63,6 +65,13 @@ Changes to `Engine.*` affect this firmware directly.
 - `DaisyDxcMother::Init()` sets up SAI2 at 48 kHz, 32 bit, **8-ch TDM** (A = RX from 2× ADAU1979 ADC, B = TX to the AK4438 DAC;
   pins D24–D28). The codecs are configured over I2C (D11/D12). `StartAudio()` calls `codec.Init_2()` **after** audio starts,
   because the ADAU1979 PLL needs the clocks to lock.
+- **The codec boards have their own supply (the synth), so the Seed may have power while they don't.** Driving their clock pins then feeds
+  them through the protection diodes (measured: 2.16 V on the DAC's 3V3) and the AK4438 hangs when the synth comes on, until the synth has
+  been off again. So libDaisy's `DaisyDxcMother` keeps the SAI2 pins released and SAI2 off until the I2C lines are high (their pull-ups are
+  on the codec boards), and releases them again when a codec stops answering. `hw.PollCodecs()` in the main loop does that; it returns true
+  when it restarted the audio, and then `IrqPriorities()` must run again. Until then `in[2..9]` is silent. Never start SAI2 with its pins
+  released: it can't finish a frame, so it can't be stopped either. Tested 2026-12-27: 0 V with the synth off, sound when the synth comes
+  on after the Daisy, and again after switching the synth off and on.
 - Audio callback channels: `in/out[0..1]` = onboard Seed codec (SAI1), `in/out[2..9]` = DXC Mother codecs (SAI2).
   That gives 10 in and 10 out, which matches Engine's `io.adc`/`io.dac` = 10 in `nodes.json`. If you change the channel count,
   change both.

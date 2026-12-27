@@ -21,7 +21,7 @@ JASONDSP_DIR = ../../JasonDSP/
 # Add header search path
 C_INCLUDES += -I$(DIREK_DIR)/core
 C_INCLUDES += -I$(DIREK_DIR)/platform/daisy
-# DaisyUsbDrive.h bouwt voort op de seriele poort van libDaisy; die map staat niet in libDaisy's eigen lijst
+# DaisyUsb.h bouwt voort op de seriele poort van libDaisy; die map staat niet in libDaisy's eigen lijst
 C_INCLUDES += -I$(LIBDAISY_DIR)/Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc
 C_INCLUDES += -I$(JASONDSP_DIR)
 

@@ -9,7 +9,7 @@
 #include "DaisyAudioTime.h"
 #include "DaisyMidiUart.h"
 #include "DaisyUsbFlow.h"
-#include "DaisyUsbDrive.h"
+#include "DaisyUsb.h"
 
 using namespace daisy;
 
@@ -75,8 +75,7 @@ static void UsbRx(uint8_t* buf, uint32_t* len) {
 
 static bool UsbWrite(const uint8_t* data, size_t len, void*) {
   // OK als de bytes in de verzendbuffer staan; anders is USB bezig en probeert de graph het later opnieuw
-  direk::DaisyUsbDrive::IrqOff off;              // de USB-interrupt stuurt ook (het schijfje) en wijzigt dezelfde registers
-  return hw.seed.usb_handle.TransmitInternal(const_cast<uint8_t*>(data), len) == UsbHandle::Result::OK;
+  return direk::DaisyUsb::write(hw.seed.usb_handle, data, len);
 }
 
 // ---- profiler ('cpu per box' in de editor) -----------------------------------------------------------------------------
@@ -105,16 +104,24 @@ static void IrqPriorities() {
   HAL_NVIC_SetPriority(OTG_FS_IRQn, 0, 0);
 }
 
-// ---- audio: kanaal 0..1 = codec van de Seed, 2..9 = DXC Mother -----------------------------------------------------------
+// ---- audio: kanaal 0..1 = codec van de Seed, 2..9 = DXC Mother, daarna de 8 kanalen van USB-audio ------------------------
 static void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, size_t size) {
-  host.audio(in, out, size);                     // MIDI in, het blok (overbelastingsmodi, cpu-meting), MIDI uit
+  const float* i[direk::kAllIn];
+  float* o[direk::kAllOut];
+  for (int c = 0; c < direk::kAudioIn; c++) i[c] = in[c];
+  for (int c = 0; c < direk::kAudioOut; c++) o[c] = out[c];
+  direk::DaisyUsbAudio::begin(i + direk::kAudioIn, o + direk::kAudioOut, size);
+  host.audio(i, o, size);                        // MIDI in, het blok (overbelastingsmodi, cpu-meting), MIDI uit
+  direk::DaisyUsbAudio::end(size);
 }
 
-// Audio (opnieuw) starten met deze samplerate en blokgrootte: bij het opstarten en als de editor iets anders kiest.
+// Audio (opnieuw) starten met deze samplerate en blokgrootte, en de USB-audio van de patch: bij het opstarten en als de editor iets anders kiest.
 static void StartAudio(uint32_t rate, uint16_t block) {
   using SR = SaiHandle::Config::SampleRate;
   const SR sr = rate == 16000 ? SR::SAI_16KHZ : rate == 32000 ? SR::SAI_32KHZ : rate == 96000 ? SR::SAI_96KHZ : SR::SAI_48KHZ;
-  hw.ChangeAudio(sr, block);                     // stopt de audio en zet de codecs om
+  hw.seed.StopAudio();
+  direk::DaisyUsb::setAudio(graph.usbIn(), graph.usbOut(), rate, block);   // zet ook de klok van de codecs, dus eerst stil
+  hw.ChangeAudio(sr, block);                     // zet de codecs om
   host.setAudio(rate, block);
   IrqPriorities();                               // voor de audio start; het omzetten zet ze terug
   hw.StartAudio(AudioCallback);
@@ -144,6 +151,7 @@ int main(void) {
   host.setMidi(&midiPort);
   ProfInit();
   host.setAudioModes(StartAudio, kRates, sizeof kRates / sizeof kRates[0], kBlockMin, kBlockMax, kSampleRate, kBlock);
+  host.setUsbAudio(direk::DaisyUsb::kAudio);
   store.begin(graph);                            // de bewaarde patch, voor de audio start
   uint32_t rate = kSampleRate;
   uint16_t block = kBlock;
@@ -154,7 +162,7 @@ int main(void) {
 
   // Seriele poort voor de editor, met het schijfje DIREK ernaast als dat geflasht is (`make flash-editor`; anders alleen serieel).
   // In de QSPI: 0..256 kB de patches, daarna de app (hooguit 480 kB), het schijfje vanaf 768 kB tot het eind (8 MB).
-  direk::DaisyUsbDrive::begin(hw.seed.usb_handle, (const uint8_t*)0x900C0000, 0x73F000);   // niet de laatste 4 kB: die lezen zet de chip vast
+  direk::DaisyUsb::begin((const uint8_t*)0x900C0000, 0x73F000);   // niet de laatste 4 kB: die lezen zet de chip vast
   System::Delay(500);
   hw.seed.usb_handle.SetReceiveCallback(UsbRx, UsbHandle::FS_INTERNAL);
   IrqPriorities();                               // nog eens: de USB-init zet OTG_FS zelf
@@ -162,6 +170,8 @@ int main(void) {
   for (;;) {
     const uint32_t now = System::GetNow();
     host.loop(now);                              // editor: feed, poll (waarden, dump, opslaan, statistieken)
+    direk::DaisyUsb::loop(now);                  // na een andere USB-audio: opnieuw aanmelden
+    if (hw.PollCodecs(now)) IrqPriorities();     // codecs aansluiten als de synth aan is, loslaten als hij uit gaat
     Heartbeat(now);
   }
 }
