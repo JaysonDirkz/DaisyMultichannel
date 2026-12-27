@@ -78,7 +78,7 @@ the clock (`System::GetTick`), `UsbRx`/`UsbWrite`, the profiler timer, `IrqPrior
 1. MIDI in: the bytes the UART received (`DaisyMidiUart`'s ring, filled by libDaisy's DMA callback) to
    `graph.midiIn(raw, n)`, so a message counts in the same block. Engine's parser handles running status, realtime bytes and sysex.
 2. The block: `graph.process()`, timed into `graph.stats.max_load_us` (the editor shows this as cpu%).
-   The time includes the rest of the audio interrupt (libDaisy's sample conversion for 10 in/10 out and MIDI, ≈ 38 us per block):
+   The time includes the rest of the audio interrupt (libDaisy's sample conversion for 10 in/10 out and MIDI, ≈ 20 us per block):
    `direk::DaisyAudioTime` (`platform/daisy/DaisyAudioTime.h`) times the whole interrupt and reports it to the Host. A block that computes longer than it
    lasts counts as an overrun (`graph.stats.overruns`, cleared after each STATS). What happens then is picked in the editor (list
    "overload: ..." in the Device menu, Direk command OVERLOAD; saved with the patch): 0 = keep processing (ragged; default),
