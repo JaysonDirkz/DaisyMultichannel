@@ -9,6 +9,7 @@
 #include "DaisyAudioTime.h"
 #include "DaisyMidiUart.h"
 #include "DaisyUsbFlow.h"
+#include "DaisyUsbDrive.h"
 
 using namespace daisy;
 
@@ -35,8 +36,9 @@ struct Qspi : direk::Flash {
     memcpy(dst, p, n);
     return true;
   }
-  bool erase(uint32_t off) override { return hw.seed.qspi.EraseSector(off) == QSPIHandle::Result::OK; }
+  bool erase(uint32_t off) override { direk::DaisyUsbDrive::Pause p; return hw.seed.qspi.EraseSector(off) == QSPIHandle::Result::OK; }
   bool write(uint32_t off, const uint8_t* src, uint32_t n) override {
+    direk::DaisyUsbDrive::Pause p;                // het USB-schijfje leest uit dezelfde flash
     return hw.seed.qspi.Write(off, n, const_cast<uint8_t*>(src)) == QSPIHandle::Result::OK;
   }
 };
@@ -73,6 +75,7 @@ static void UsbRx(uint8_t* buf, uint32_t* len) {
 
 static bool UsbWrite(const uint8_t* data, size_t len, void*) {
   // OK als de bytes in de verzendbuffer staan; anders is USB bezig en probeert de graph het later opnieuw
+  direk::DaisyUsbDrive::IrqOff off;              // de USB-interrupt stuurt ook (het schijfje) en wijzigt dezelfde registers
   return hw.seed.usb_handle.TransmitInternal(const_cast<uint8_t*>(data), len) == UsbHandle::Result::OK;
 }
 
@@ -149,7 +152,9 @@ int main(void) {
   direk::DaisyAudioTime::begin(host, Ticks);     // cpu-meting over de hele audio-interrupt, ook libDaisy's omzetting
   StartAudio(rate, block);                       // eerst de audio: die hoeft niet op USB te wachten
 
-  hw.seed.usb_handle.Init(UsbHandle::FS_INTERNAL);
+  // Seriele poort voor de editor, met het schijfje DIREK ernaast als dat geflasht is (`make flash-editor`; anders alleen serieel).
+  // In de QSPI: 0..256 kB de patches, daarna de app (hooguit 480 kB), het schijfje vanaf 768 kB tot het eind (8 MB).
+  direk::DaisyUsbDrive::begin(hw.seed.usb_handle, (const uint8_t*)0x900C0000, 0x73F000);   // niet de laatste 4 kB: die lezen zet de chip vast
   System::Delay(500);
   hw.seed.usb_handle.SetReceiveCallback(UsbRx, UsbHandle::FS_INTERNAL);
   IrqPriorities();                               // nog eens: de USB-init zet OTG_FS zelf
