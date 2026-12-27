@@ -139,7 +139,7 @@ int main(void) {
 
   // Seriele poort voor de editor, met het schijfje DIREK ernaast als dat geflasht is (`make flash-editor`; anders alleen serieel).
   // In de QSPI: 0..256 kB de patches, daarna de app (hooguit 480 kB), het schijfje vanaf 768 kB tot het eind (8 MB).
-  direk::DaisyUsbDrive::begin(hw.seed.usb_handle, (const uint8_t*)0x900C0000, 0x740000);
+  direk::DaisyUsbDrive::begin(hw.seed.usb_handle, (const uint8_t*)0x900C0000, 0x73F000);   // niet de laatste 4 kB: die lezen zet de chip vast
   System::Delay(500);
   hw.seed.usb_handle.SetReceiveCallback(UsbRx, UsbHandle::FS_INTERNAL);
   IrqPriorities();                               // nog eens: de USB-init zet OTG_FS zelf
