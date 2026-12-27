@@ -65,6 +65,13 @@ Changes to `Engine.*` affect this firmware directly.
 - `DaisyDxcMother::Init()` sets up SAI2 at 48 kHz, 32 bit, **8-ch TDM** (A = RX from 2× ADAU1979 ADC, B = TX to the AK4438 DAC;
   pins D24–D28). The codecs are configured over I2C (D11/D12). `StartAudio()` calls `codec.Init_2()` **after** audio starts,
   because the ADAU1979 PLL needs the clocks to lock.
+- **The codec boards have their own supply (the synth), so the Seed may have power while they don't.** Driving their clock pins then feeds
+  them through the protection diodes (measured: 2.16 V on the DAC's 3V3) and the AK4438 hangs when the synth comes on, until the synth has
+  been off again. So libDaisy's `DaisyDxcMother` keeps the SAI2 pins released and SAI2 off until the I2C lines are high (their pull-ups are
+  on the codec boards), and releases them again when a codec stops answering. `hw.PollCodecs()` in the main loop does that; it returns true
+  when it restarted the audio, and then `IrqPriorities()` must run again. Until then `in[2..9]` is silent. Never start SAI2 with its pins
+  released: it can't finish a frame, so it can't be stopped either. Tested 2026-12-27: 0 V with the synth off, sound when the synth comes
+  on after the Daisy, and again after switching the synth off and on.
 - Audio callback channels: `in/out[0..1]` = onboard Seed codec (SAI1), `in/out[2..9]` = DXC Mother codecs (SAI2).
   That gives 10 in and 10 out, which matches Engine's `io.adc`/`io.dac` = 10 in `nodes.json`. If you change the channel count,
   change both.

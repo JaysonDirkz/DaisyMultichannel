@@ -171,6 +171,7 @@ int main(void) {
     const uint32_t now = System::GetNow();
     host.loop(now);                              // editor: feed, poll (waarden, dump, opslaan, statistieken)
     direk::DaisyUsb::loop(now);                  // na een andere USB-audio: opnieuw aanmelden
+    if (hw.PollCodecs(now)) IrqPriorities();     // codecs aansluiten als de synth aan is, loslaten als hij uit gaat
     Heartbeat(now);
   }
 }
