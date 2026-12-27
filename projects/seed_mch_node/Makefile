@@ -21,6 +21,8 @@ JASONDSP_DIR = ../../JasonDSP/
 # Add header search path
 C_INCLUDES += -I$(DIREK_DIR)/core
 C_INCLUDES += -I$(DIREK_DIR)/platform/daisy
+# DaisyUsbDrive.h bouwt voort op de seriele poort van libDaisy; die map staat niet in libDaisy's eigen lijst
+C_INCLUDES += -I$(LIBDAISY_DIR)/Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc
 C_INCLUDES += -I$(JASONDSP_DIR)
 
 # DaisySP-nodes (osc, svf, adsr, drums, effecten, ...): bouw eerst DaisySP (make in DAISYSP_DIR).
@@ -54,3 +56,12 @@ flash: all
 	-$(PYTHON) bootloader.py
 	dfu-util -w -a 0 -s $(FLASH_ADDRESS):leave -D $(BUILD_DIR)/$(TARGET_BIN) -d ,0483:$(USBPID)
 .PHONY: flash
+
+# De editor als USB-schijfje op de Daisy (DaisyUsbDrive.h): ../../Direk/dist/Direk.exe, los van de firmware. Alleen nodig na een nieuwe
+# editor; `make flash` laat het schijfje staan. Duurt langer dan de firmware: ruim 6 MB.
+DRIVE_IMAGE = $(BUILD_DIR)/drive.img
+flash-editor: | $(BUILD_DIR)
+	$(PYTHON) $(DIREK_DIR)/tools/usb_image.py $(DRIVE_IMAGE)
+	-$(PYTHON) bootloader.py
+	dfu-util -w -a 0 -s 0x900C0000:leave -D $(DRIVE_IMAGE) -d ,0483:$(USBPID)
+.PHONY: flash-editor
