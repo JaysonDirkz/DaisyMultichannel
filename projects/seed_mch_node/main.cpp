@@ -8,6 +8,7 @@
 #include "Update.h"
 #include "DaisyAudioTime.h"
 #include "DaisyMidiUart.h"
+#include "DaisyQspiPause.h"
 #include "DaisyUsbFlow.h"
 #include "DaisyUsb.h"
 
@@ -36,9 +37,9 @@ struct Qspi : direk::Flash {
     memcpy(dst, p, n);
     return true;
   }
-  bool erase(uint32_t off) override { direk::DaisyUsbDrive::Pause p; return hw.seed.qspi.EraseSector(off) == QSPIHandle::Result::OK; }
+  bool erase(uint32_t off) override { direk::DaisyQspiPause p; return hw.seed.qspi.EraseSector(off) == QSPIHandle::Result::OK; }
   bool write(uint32_t off, const uint8_t* src, uint32_t n) override {
-    direk::DaisyUsbDrive::Pause p;                // het USB-schijfje leest uit dezelfde flash
+    direk::DaisyQspiPause p;
     return hw.seed.qspi.Write(off, n, const_cast<uint8_t*>(src)) == QSPIHandle::Result::OK;
   }
 };
@@ -48,8 +49,8 @@ static_assert(2 * direk::FlashStore<4096>::kSlot <= 256 * 1024, "de vakken passe
 
 // ---- firmware-update uit de editor (Direk core/Update.h) ---------------------------------------------------------------
 // Verhoog de versie bij elke firmware die je uitgeeft: de editor biedt alleen een hogere aan. Het bord moet gelijk blijven.
-static const direk::FirmwareId kFirmware = {DIREK_FIRMWARE_MAGIC, 2, "dxc-mother"};
-static uint8_t DSY_SDRAM_BSS firmwareRam[480 * 1024];       // zoveel past er tussen de patches en het schijfje (256..736 kB)
+static const direk::FirmwareId kFirmware = {DIREK_FIRMWARE_MAGIC, 3, "dxc-mother"};
+static uint8_t DSY_SDRAM_BSS firmwareRam[480 * 1024];       // de app draait uit het SRAM en kan niet groter zijn
 static direk::Updater<4096> updater(qspi, kFirmware, firmwareRam, sizeof firmwareRam, 256 * 1024, 256 * 1024, [] { NVIC_SystemReset(); });
 
 // ---- USB-CDC naar de editor --------------------------------------------------------------------------------------------
@@ -167,9 +168,7 @@ int main(void) {
   direk::DaisyAudioTime::begin(host, Ticks);     // cpu-meting over de hele audio-interrupt, ook libDaisy's omzetting
   StartAudio(rate, block);                       // eerst de audio: die hoeft niet op USB te wachten
 
-  // Seriele poort voor de editor, met het schijfje DIREK ernaast als dat geflasht is (`make flash-editor`; anders alleen serieel).
-  // In de QSPI: 0..256 kB de patches, daarna de app (hooguit 480 kB), het schijfje vanaf 768 kB tot het eind (8 MB).
-  direk::DaisyUsb::begin((const uint8_t*)0x900C0000, 0x73F000);   // niet de laatste 4 kB: die lezen zet de chip vast
+  direk::DaisyUsb::begin();                      // seriele poort voor de editor, en de USB-audio van de patch
   System::Delay(500);
   hw.seed.usb_handle.SetReceiveCallback(UsbRx, UsbHandle::FS_INTERNAL);
   IrqPriorities();                               // nog eens: de USB-init zet OTG_FS zelf

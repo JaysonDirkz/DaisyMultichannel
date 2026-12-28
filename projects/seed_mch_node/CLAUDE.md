@@ -13,7 +13,6 @@ make clean; make              # -> build/main.elf / main.bin
 make program-boot             # once per Seed: flash the Daisy bootloader (DFU mode: hold BOOT, press RESET; VS Code task `program-boot`)
 make flash                    # flash the app over USB: bootloader.py puts the running app into the bootloader, dfu-util -w waits and flashes (VS Code task `flash`); if that fails, press RESET
 make program-dfu              # flash the app over USB (press RESET, then flash while the bootloader LED pulses)
-make flash-editor             # put ../../Direk/dist/Direk.html on the Daisy as USB drive DIREK (separate from the app; only after a new editor build)
 DEBUG=1 make                  # debug build
 ```
 
@@ -21,14 +20,12 @@ DEBUG=1 make                  # debug build
   the code is ≈ 161 KB, more than the 128 KB internal flash. The bootloader keeps the app in QSPI from `0x90040000` and
   copies it to SRAM at boot. `make program-boot` installs the **2000 ms** bootloader (`BOOT_BIN` in the Makefile): it waits ≈ 2 s for DFU first, so RESET always gets you in, even when the app is stuck (e.g. an overloaded patch starves the main loop, where `BootCheck()` runs). The 10 ms variant boots faster but leaves `make flash` as the only way in. `make program` (ST-Link to internal flash) and the VS Code tasks
   `program` / `build_and_program` no longer work: libDaisy refuses them for a bootloader app.
-- QSPI layout (8 MB): `0..256 KB` patches (`FlashStore`), app from `0x90040000` (at most 480 KB), USB drive image from `0x900C0000`
-  to the end. `direk::DaisyUsb` (`../../Direk/platform/daisy/DaisyUsb.h`) shows the image as a read-only drive next to the serial
-  port; without an image the Daisy enumerates as serial only. `Qspi::erase/write` hold a `DaisyUsbDrive::Pause`: the memory-mapped window the
-  drive reads from is gone during a write. With the drive the USB serial number gets a `D`, so Windows gives it another COM number.
+- QSPI layout (8 MB): `0..256 KB` patches (`FlashStore`), app from `0x90040000` (at most 480 KB), the rest is free. Leave the last 4 KB alone: reading
+  its last 64 bytes hangs the chip. `Qspi::erase/write` hold a `direk::DaisyQspiPause`: no access to the memory-mapped window during a write.
 - Firmware update from the web editor: `direk::Updater` (`../../Direk/core/Update.h`) receives the new image in SDRAM, checks it and writes it to
   `0x90040000` while the audio keeps running, then resets. Raise the version in `kFirmware` (`main.cpp`) for every release; keep the board name.
 - USB audio: `direk::DaisyUsb::setAudio` (called from `StartAudio` with the audio stopped) turns the port into an 8-channel UAC1 sound card when the patch
-  asks for it. A new layout re-enumerates the device with another serial number, so the COM number changes too. Needs `USBD_MAX_NUM_INTERFACES >= 5` in libDaisy.
+  asks for it. A new layout re-enumerates the device with another serial number, so the COM number changes too. Needs `USBD_MAX_NUM_INTERFACES >= 4` in libDaisy.
 - Linker script: `../../Direk/core/STM32H750IB_sram_bss.lds` (`LDSCRIPT` in the Makefile). It is stock libDaisy's
   `STM32H750IB_sram.lds` with `.bss` in SRAM instead of DTCM, because the static data (≈ 229 KB) does not fit in the 128 KB DTCM.
 - DaisySP nodes: `USE_DAISYSP = 1` in the Makefile (`EngineDaisySP.cpp`, `-DDIREK_DAISYSP`). `make USE_DAISYSP=0` builds without them
