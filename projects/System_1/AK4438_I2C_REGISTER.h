@@ -2,8 +2,9 @@
 #define ADAU1979_I2C_REGISTER_H
 
 struct AK4438_I2C_REGISTER {
+    // 7-bit: since libDaisy v8 WriteDataAtAddress shifts the address itself
     enum DeviceAddress {
-        CHAN_1_TO_8  = 0b00100001,
+        CHAN_1_TO_8  = 0x10,
     };
 
     enum RegisterAddress {

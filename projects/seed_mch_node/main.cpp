@@ -48,7 +48,7 @@ static_assert(2 * direk::FlashStore<4096>::kSlot <= 256 * 1024, "de vakken passe
 
 // ---- firmware-update uit de editor (Direk core/Update.h) ---------------------------------------------------------------
 // Verhoog de versie bij elke firmware die je uitgeeft: de editor biedt alleen een hogere aan. Het bord moet gelijk blijven.
-static const direk::FirmwareId kFirmware = {DIREK_FIRMWARE_MAGIC, 1, "dxc-mother"};
+static const direk::FirmwareId kFirmware = {DIREK_FIRMWARE_MAGIC, 2, "dxc-mother"};
 static uint8_t DSY_SDRAM_BSS firmwareRam[480 * 1024];       // zoveel past er tussen de patches en het schijfje (256..736 kB)
 static direk::Updater<4096> updater(qspi, kFirmware, firmwareRam, sizeof firmwareRam, 256 * 1024, 256 * 1024, [] { NVIC_SystemReset(); });
 

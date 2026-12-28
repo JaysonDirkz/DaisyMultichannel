@@ -22,7 +22,7 @@ JASONDSP_DIR = ../../JasonDSP/
 C_INCLUDES += -I$(DIREK_DIR)/core
 C_INCLUDES += -I$(DIREK_DIR)/platform/daisy
 # DaisyUsb.h bouwt voort op de seriele poort van libDaisy; die map staat niet in libDaisy's eigen lijst
-C_INCLUDES += -I$(LIBDAISY_DIR)/Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc
+C_INCLUDES += -I$(LIBDAISY_DIR)/Middlewares/Patched/ST/STM32_USB_Device_Library/Class/CDC/Inc
 C_INCLUDES += -I$(JASONDSP_DIR)
 
 # DaisySP-nodes (osc, svf, adsr, drums, effecten, ...): bouw eerst DaisySP (make in DAISYSP_DIR).
@@ -40,8 +40,8 @@ APP_TYPE = BOOT_SRAM
 LDSCRIPT = $(DIREK_DIR)/core/STM32H750IB_sram_bss.lds
 # De bootloader wacht 2 s op DFU (de standaard): dan kun je altijd met RESET binnenkomen, ook als de app vastloopt (bijv. een patch die
 # de hoofdlus stillegt, zodat BootCheck() nooit draait). Sneller opstarten kan met
-# `make program-boot BOOT_BIN=$(LIBDAISY_DIR)/core/dsy_bootloader_v6_2-intdfu-10ms.bin`, maar dan is `make flash` de enige weg naar binnen.
-BOOT_BIN = $(LIBDAISY_DIR)/core/dsy_bootloader_v6_2-intdfu-2000ms.bin
+# `make program-boot BOOT_BIN=$(LIBDAISY_DIR)/core/dsy_bootloader_v6_4-intdfu-10ms.bin`, maar dan is `make flash` de enige weg naar binnen.
+BOOT_BIN = $(LIBDAISY_DIR)/core/dsy_bootloader_v6_4-intdfu-2000ms.bin
 
 # Core location, and generic Makefile.
 SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core

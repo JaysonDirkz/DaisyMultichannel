@@ -43,12 +43,13 @@ DEBUG=1 make                  # debug build
 ## Dependencies (outside this folder)
 
 All four libraries are git submodules at the root of the **DaisyMultichannel** repo (`github.com/JaysonDirkz/DaisyMultichannel`).
-After cloning: `git submodule update --init` (not `--recursive`: libDaisy's own submodules are not needed).
+After cloning: `git submodule update --init`, and then in `libDaisy`: `git submodule update --init --depth 1 Drivers/STM32H7xx_HAL_Driver Drivers/CMSIS-Device/ST/STM32H7xx Drivers/CMSIS_5 Drivers/CMSIS-DSP Middlewares/ST/STM32_USB_Device_Library`
+(since libDaisy v9 the HAL, CMSIS and USB library are submodules; `tests/googletest` is not needed).
 
 
 | What | Where | Notes |
 |---|---|---|
-| libDaisy (**modified**) | `../../libDaisy` (git submodule) | Must be on branch `TDM_multichannel_audio` (the commit this repo records; check with `git submodule status`): SAI2 TDM support in `src/per/sai.*`, both SAIs combined in one audio callback (`src/hid/audio.cpp`), and the board headers. Plain upstream libDaisy **won't compile** this project. After switching, run `git submodule update libDaisy` and rebuild libDaisy. The branch is on your fork, `JaysonDirkz/libDaisy` (which `.gitmodules` points to); add Electro-Smith's repo as `upstream` to pull their updates |
+| libDaisy (**modified**) | `../../libDaisy` (git submodule) | Must be on branch `TDM_multichannel_audio`, based on libDaisy v9 (the commit this repo records; check with `git submodule status`): SAI2 TDM support in `src/per/sai.*`, both SAIs combined in one audio callback (`src/hid/audio.cpp`), and the board headers. Plain upstream libDaisy **won't compile** this project. After switching, run `git submodule update libDaisy` and rebuild libDaisy. The branch is on your fork, `JaysonDirkz/libDaisy` (which `.gitmodules` points to); add Electro-Smith's repo as `upstream` to pull their updates |
 | Board support `DaisyDxcMother` | `../../libDaisy/src/daisy_dxc_mother.h` | Seed init, I2C codec register tables, SAI2 8-ch TDM config |
 | UART MIDI | `../../Direk/platform/daisy/DaisyMidiUart.h` | `direk::DaisyMidiUart`, an `direk::MidiPort` for `direk::Host` on stock libDaisy's `UartHandler`: DMA circular RX into a ring, TX ring pushed without waiting into the UART's 16-byte FIFO, and its own restart of the DMA reception after a receive error. The fork's `uart.cpp` also restarts it inside libDaisy (framing/noise/overrun, e.g. plugging a cable in or out; before, MIDI in stayed dead until a reset). `MidiSimple` (`libDaisy/src/hid/MidiSimple.h`, your own driver) is no longer used here; the sibling projects still use their own copies |
 | `UartTxFifo` | `../../libDaisy/src/per/UartTxFifo.h` | Older header-only TX FIFO; not used by this project |
