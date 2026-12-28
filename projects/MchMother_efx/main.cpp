@@ -238,7 +238,7 @@ void midi_handle(Midi::RxResult rx_result) {
             } else {
                 if (    nrpn_busy &&    num == 38 && lastnum == 6 ) {
                     const uint16_t nrpn_data = (nums[6] << 7) | (nums[38]);
-                    if (nrpn < sizeof(controls))
+                    if (nrpn < sizeof(controls) / sizeof(controls[0]))
                         controls[nrpn] = nrpn_data / 16383.f;
                 }
                 
