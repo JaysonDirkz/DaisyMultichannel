@@ -57,8 +57,8 @@ flash: all
 	dfu-util -w -a 0 -s $(FLASH_ADDRESS):leave -D $(BUILD_DIR)/$(TARGET_BIN) -d ,0483:$(USBPID)
 .PHONY: flash
 
-# De editor als USB-schijfje op de Daisy (DaisyUsbDrive.h): ../../Direk/dist/Direk.exe, los van de firmware. Alleen nodig na een nieuwe
-# editor; `make flash` laat het schijfje staan. Duurt langer dan de firmware: ruim 6 MB.
+# De editor als USB-schijfje op de Daisy (DaisyUsbDrive.h): ../../Direk/dist/Direk.html, los van de firmware. Alleen nodig na een nieuwe
+# editor; `make flash` laat het schijfje staan.
 DRIVE_IMAGE = $(BUILD_DIR)/drive.img
 flash-editor: | $(BUILD_DIR)
 	$(PYTHON) $(DIREK_DIR)/tools/usb_image.py $(DRIVE_IMAGE)

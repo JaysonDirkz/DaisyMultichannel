@@ -4,8 +4,8 @@
 // interruptprioriteiten, de eigen USB-commando's en de LED.
 #include "daisy_dxc_mother.h"
 #include "Engine.h"
-#define DIREK_HOST_BLOCK_MAX 128                // de overbelastingsmodi ook bij de langste blokken
 #include "Host.h"
+#include "Update.h"
 #include "DaisyAudioTime.h"
 #include "DaisyMidiUart.h"
 #include "DaisyUsbFlow.h"
@@ -45,6 +45,12 @@ struct Qspi : direk::Flash {
 static Qspi qspi;
 static direk::FlashStore<4096> store(qspi, 0);
 static_assert(2 * direk::FlashStore<4096>::kSlot <= 256 * 1024, "de vakken passen voor de app in de QSPI");
+
+// ---- firmware-update uit de editor (Direk core/Update.h) ---------------------------------------------------------------
+// Verhoog de versie bij elke firmware die je uitgeeft: de editor biedt alleen een hogere aan. Het bord moet gelijk blijven.
+static const direk::FirmwareId kFirmware = {DIREK_FIRMWARE_MAGIC, 1, "dxc-mother"};
+static uint8_t DSY_SDRAM_BSS firmwareRam[480 * 1024];       // zoveel past er tussen de patches en het schijfje (256..736 kB)
+static direk::Updater<4096> updater(qspi, kFirmware, firmwareRam, sizeof firmwareRam, 256 * 1024, 256 * 1024, [] { NVIC_SystemReset(); });
 
 // ---- USB-CDC naar de editor --------------------------------------------------------------------------------------------
 // Eigen commando's (los van Direk): 0x00 "DXC-..." 0x00 is geen geldig COBS-frame (de 'D' belooft 67 bytes zonder nul),
@@ -153,6 +159,7 @@ int main(void) {
   host.setAudioModes(StartAudio, kRates, sizeof kRates / sizeof kRates[0], kBlockMin, kBlockMax, kSampleRate, kBlock);
   host.setUsbAudio(direk::DaisyUsb::kAudio);
   store.begin(graph);                            // de bewaarde patch, voor de audio start
+  updater.begin(graph);
   uint32_t rate = kSampleRate;
   uint16_t block = kBlock;
   graph.takeAudio(&rate, &block);                // de keuze die bij die patch hoort
@@ -170,6 +177,7 @@ int main(void) {
   for (;;) {
     const uint32_t now = System::GetNow();
     host.loop(now);                              // editor: feed, poll (waarden, dump, opslaan, statistieken)
+    updater.loop(now);                           // nieuwe firmware ontvangen en in de flash zetten
     direk::DaisyUsb::loop(now);                  // na een andere USB-audio: opnieuw aanmelden
     if (hw.PollCodecs(now)) IrqPriorities();     // codecs aansluiten als de synth aan is, loslaten als hij uit gaat
     Heartbeat(now);

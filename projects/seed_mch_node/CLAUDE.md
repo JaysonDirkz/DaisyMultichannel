@@ -13,7 +13,7 @@ make clean; make              # -> build/main.elf / main.bin
 make program-boot             # once per Seed: flash the Daisy bootloader (DFU mode: hold BOOT, press RESET; VS Code task `program-boot`)
 make flash                    # flash the app over USB: bootloader.py puts the running app into the bootloader, dfu-util -w waits and flashes (VS Code task `flash`); if that fails, press RESET
 make program-dfu              # flash the app over USB (press RESET, then flash while the bootloader LED pulses)
-make flash-editor             # put ../../Direk/dist/Direk.exe on the Daisy as USB drive DIREK (separate from the app; only after a new editor build)
+make flash-editor             # put ../../Direk/dist/Direk.html on the Daisy as USB drive DIREK (separate from the app; only after a new editor build)
 DEBUG=1 make                  # debug build
 ```
 
@@ -25,6 +25,8 @@ DEBUG=1 make                  # debug build
   to the end. `direk::DaisyUsb` (`../../Direk/platform/daisy/DaisyUsb.h`) shows the image as a read-only drive next to the serial
   port; without an image the Daisy enumerates as serial only. `Qspi::erase/write` hold a `DaisyUsbDrive::Pause`: the memory-mapped window the
   drive reads from is gone during a write. With the drive the USB serial number gets a `D`, so Windows gives it another COM number.
+- Firmware update from the web editor: `direk::Updater` (`../../Direk/core/Update.h`) receives the new image in SDRAM, checks it and writes it to
+  `0x90040000` while the audio keeps running, then resets. Raise the version in `kFirmware` (`main.cpp`) for every release; keep the board name.
 - USB audio: `direk::DaisyUsb::setAudio` (called from `StartAudio` with the audio stopped) turns the port into an 8-channel UAC1 sound card when the patch
   asks for it. A new layout re-enumerates the device with another serial number, so the COM number changes too. Needs `USBD_MAX_NUM_INTERFACES >= 5` in libDaisy.
 - Linker script: `../../Direk/core/STM32H750IB_sram_bss.lds` (`LDSCRIPT` in the Makefile). It is stock libDaisy's
@@ -101,9 +103,7 @@ the clock (`System::GetTick`), `UsbRx`/`UsbWrite`, the profiler timer, `IrqPrior
    `direk::DaisyAudioTime` (`platform/daisy/DaisyAudioTime.h`) times the whole interrupt and reports it to the Host. A block that computes longer than it
    lasts counts as an overrun (`graph.stats.overruns`, cleared after each STATS). What happens then is picked in the editor (list
    "overload: ..." in the Device menu, Direk command OVERLOAD; saved with the patch): 0 = keep processing (ragged; default),
-   1 = skip the next block with silence, 2 = skip it and repeat the previous block, 3 = half speed (half the samples, each played twice)
-   until it fits again, 4 = lower sample rate (one sample per block fewer each block until it fits, interpolated back to 48; pitch and
-   tempo stay the same, Direk DESIGN.md "Overbelasting"). Modes 0 and 3 (and 4 at its minimum of 12 samples) skip a block after 4 late ones in a row.
+   1 = skip the next block with silence. Mode 0 skips a block after 4 late ones in a row.
    In every mode the main loop is entitled to 2% of the time: when it falls a whole block short (load above ≈ 98%), one block is skipped. Every skip lasts until the main loop has done one full
    round, so the editor keeps working and removing a box recovers everything. Tested on the Daisy up to 40 ladders (~300%).
 3. MIDI out: `graph.midiOut()` / `graph.sysexOut()` to the port's TX ring, only while it has room (otherwise the message waits in
