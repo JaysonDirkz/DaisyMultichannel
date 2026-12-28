@@ -312,7 +312,7 @@ data_t wrap(data_t in, const data_t min, const data_t max) {
 template <typename data_t>
 data_t wrap_max(data_t in, const data_t max) {
     if(in >= max) {
-        in = in - (max - min);
+        in = in - max;
     }
 
     return in;

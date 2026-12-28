@@ -7,17 +7,17 @@ private:
     T now[MAX_CHANS];
     T hist[MAX_CHANS];
 
+    static size_t limit(size_t channel) {
+        return channel < MAX_CHANS ? channel : MAX_CHANS - 1;
+    }
+
 public:
-    const size_t amount;
-    const size_t last_chan;
+    static constexpr size_t amount = MAX_CHANS;
 
     States(){}
     ~States(){}
 
     void init() {
-        amount = MAX_CHANS;
-        last_chan = MAX_CHANS - 1;
-
         for (size_t chan = 0; chan < MAX_CHANS; ++chan) {
             now[chan] = 0;
             hist[chan] = 0;
@@ -25,26 +25,26 @@ public:
     }
 
     void set(size_t channel, T val) {
-        now[min(channel, last_chan)] = val;
+        now[limit(channel)] = val;
     }
 
-    void get(size_t channel) {
-        return now[min(channel, last_chan)];
+    T get(size_t channel) {
+        return now[limit(channel)];
     }
 
-    T get_delta(size_t channel) {
-        return get(channel) - hist[min(channel, last_chan)];
+    auto get_delta(size_t channel) { // not T: for bool a falling edge has to be -1
+        return get(channel) - hist[limit(channel)];
     }
 
-    T get_change(size_t channel) {
+    bool get_change(size_t channel) {
         return get_delta(channel) != 0;
     }
 
-    void get_rising(size_t channel) {
+    bool get_rising(size_t channel) {
         return get_delta(channel) > 0;
     }
 
-    void get_falling(size_t channel) {
+    bool get_falling(size_t channel) {
         return get_delta(channel) < 0;
     }
 

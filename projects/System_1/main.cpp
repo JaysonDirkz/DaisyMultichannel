@@ -13,6 +13,10 @@
 #define SR      48000
 #define FSR     48000.f
 
+// 1: also build the parts that are not finished yet. They need POT, preset, gate_recorder and the FILT_..._IN inputs,
+// which are not defined anywhere.
+#define SYSTEM_1_UNFINISHED 0
+
 #define TRIANGLE_IN         in[2][sample]
 #define SQUARE_IN           in[3][sample]
 #define NOISE_IN            in[4][sample]
@@ -92,7 +96,7 @@ I2cMchMother::DeviceRegister dac_register_data[] = {
 size_t dac_register_amount = sizeof(dac_register_data) / sizeof(dac_register_data[0]);
 
 States <float, 32> controls;
-states <bool, 8> buttons;
+States <bool, 8> buttons;
 bool leds[8];
 
 PulseDelay <uint32_t> gate;
@@ -159,19 +163,21 @@ void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, s
         }
         leds[step_out] = ! leds[step_out];
 
+#if SYSTEM_1_UNFINISHED
         // Filterbank morph
         float filter_morph = controls.get(preset + POT::FILTER_MORPH);
         const int filter_bank_size = 4;
-        float* filter_bank_inputs[filter_bank_size] = {FILT_HIGH_IN, FILT_MIDHIGH_IN, FILT_MIDLOW_IN, FILT_LOW_IN};
+        float filter_bank_inputs[filter_bank_size] = {FILT_HIGH_IN, FILT_MIDHIGH_IN, FILT_MIDLOW_IN, FILT_LOW_IN};
         float filter_mix = morph(filter_morph, filter_bank_inputs, filter_bank_size);
         FILTER_MIX_OUT = filter_mix;
 
         // VCO morph + noise
         float vco_morph = controls.get(preset + POT::WAVE_MORPH);
         const int vco_type_amt = 2;
-        float* vco_inputs[vco_type_amt] = {TRIANGLE_IN, SQUARE_IN};
+        float vco_inputs[vco_type_amt] = {TRIANGLE_IN, SQUARE_IN};
         float vco_mix = morph(vco_morph, vco_inputs, vco_type_amt);
         VOICE_MIX_OUT = vco_mix + NOISE_IN * controls.get(preset + POT::NOISE);
+#endif
 	}
 
     controls.process();
@@ -242,6 +248,7 @@ void midi_handle(Midi::RxResult rx_result) {
     }
 }
 
+#if SYSTEM_1_UNFINISHED
 void control_process() {
     enum SW {
         PRESET_1    = 0,
@@ -267,6 +274,10 @@ void control_process() {
     controls.process();
     buttons.process();
 }
+
+#endif
+
+void mcu_led();
 
 void visual_process() {
     mcu_led();

@@ -41,20 +41,20 @@ struct UartTxFifo {
             return Result::FINISHED;
 
         if ( uart_handler_ptr->BlockingTransmit(&tx_fifo[read_index], 1, 1) == UartHandler::Result::OK ) {
-            read_index = wrap(read_index + 1, 0, fifo_length);
+            read_index = wrap <uint32_t> (read_index + 1, 0, fifo_length);
             return Result::WRITING;
         } else
             return Result::BUSY;
     }
 
     Result fill(uint8_t* data, uint32_t length) {
-        uint32_t free_memory = wrap(read_index - write_index, 1, fifo_length + 1);
+        uint32_t free_memory = wrap <uint32_t> (read_index - write_index, 1, fifo_length + 1);
         if (length >= free_memory)
             return Result::OUT_OF_TX_MEMORY;
         
         for (uint32_t n = 0; n < length; ++n) {
             tx_fifo[write_index] = data[n];
-            write_index = wrap(write_index + 1, 0, fifo_length);
+            write_index = wrap <uint32_t> (write_index + 1, 0, fifo_length);
         }
         return Result::OK;
     }

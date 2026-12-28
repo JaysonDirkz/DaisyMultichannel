@@ -47,28 +47,28 @@ struct DeltaThreshold {
     }
 };
 
-float morph(float morph, float* inputs, uint16_t amount) {
-    float out = 0.f;
-    morph = clamp(morph, 0.f, 1.f);
-    morph *= amount;
-    morph += 1.f;
-
-    for (uint16_t n = 0; n < amount; ++n ) {
-        float gain = morph - n;
-        gain = clamp(morph, 0.f, 2.f);
-        gain = fold(morph, 0.f, 1.f);
-
-        out += inputs[n] * gain;
-    }
-
-    return out;
-}
-
 /** quick fp clamp
 */
 inline float fclamp(float in, float min, float max)
 {
     return fmin(fmax(in, min), max);
+}
+
+float morph(float morph, float* inputs, uint16_t amount) {
+    float out = 0.f;
+    morph = fclamp(morph, 0.f, 1.f);
+    morph *= amount;
+    morph += 1.f;
+
+    for (uint16_t n = 0; n < amount; ++n ) {
+        float gain = morph - n;
+        gain = fclamp(gain, 0.f, 2.f);
+        gain = gain > 1.f ? 2.f - gain : gain; // fold: up to 1 and down again
+
+        out += inputs[n] * gain;
+    }
+
+    return out;
 }
 
 /* Original code for fastlog2f by Dr. Paul Beckmann from the ARM community forum, adapted from the CMSIS-DSP library
@@ -329,7 +329,7 @@ data_t wrap(data_t in, const data_t min, const data_t max) {
 template <typename data_t>
 data_t wrap_max(data_t in, const data_t max) {
     if(in >= max) {
-        in = in - (max - min);
+        in = in - max;
     }
 
     return in;
