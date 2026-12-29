@@ -8,6 +8,3 @@
 [submodule "JasonDSP"]
 	path = JasonDSP
 	url = https://github.com/JaysonDirkz/JasonDSP.git
-[submodule "Direk"]
-	path = Direk
-	url = https://github.com/JaysonDirkz/Direk.git

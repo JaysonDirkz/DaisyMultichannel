@@ -22,11 +22,10 @@ The last step is needed since libDaisy v9: the HAL, CMSIS and USB device library
 | `libDaisy/` | submodule: [JaysonDirkz/libDaisy](https://github.com/JaysonDirkz/libDaisy), branch `TDM_multichannel_audio` (libDaisy v9 with SAI2 TDM, DXC Mother board support, `MidiSimple`). Plain Electro-Smith libDaisy does **not** build these projects |
 | `DaisySP/` | submodule: [electro-smith/DaisySP](https://github.com/electro-smith/DaisySP) |
 | `JasonDSP/` | submodule: [JaysonDirkz/JasonDSP](https://github.com/JaysonDirkz/JasonDSP), header-only DSP helpers |
-| `Direk/` | submodule: [JaysonDirkz/Direk](https://github.com/JaysonDirkz/Direk), live-patchable node graph + PC editor |
 | `projects/` | the projects; each one is a folder with its own `Makefile` and `.vscode/` |
 
-`projects/seed_mch_node` is the Direk firmware for the DXC Mother (10 audio in/out, UART MIDI, patch on QSPI);
-see its `CLAUDE.md`.
+`projects/seed_mch_node` holds patches for [Direk](https://github.com/JaysonDirkz/Direk). The Direk firmware for the DXC Mother lives in that
+repository now (`targets/daisy/boards/dxc-mother`); the old copy of the sketch here does not build any more.
 
 ## Build
 
@@ -35,7 +34,7 @@ Needs the [Daisy Toolchain](https://github.com/electro-smith/DaisyWiki/wiki/1.-S
 ```sh
 make -C libDaisy
 make -C DaisySP
-cd projects/seed_mch_node
+cd projects/seed_mch
 make                # build/main.bin
 make program-dfu    # flash over USB (hold BOOT, press RESET)
 ```
