@@ -24,8 +24,8 @@ The last step is needed since libDaisy v9: the HAL, CMSIS and USB device library
 | `JasonDSP/` | submodule: [JaysonDirkz/JasonDSP](https://github.com/JaysonDirkz/JasonDSP), header-only DSP helpers |
 | `projects/` | the projects; each one is a folder with its own `Makefile` and `.vscode/` |
 
-`projects/seed_mch_node` holds patches for [Direk](https://github.com/JaysonDirkz/Direk). The Direk firmware for the DXC Mother lives in that
-repository now (`targets/daisy/boards/dxc-mother`); the old copy of the sketch here does not build any more.
+The live-patchable firmware for the DXC Mother (formerly `projects/seed_mch_node`) lives in
+[Direk](https://github.com/JaysonDirkz/Direk), in `targets/daisy/boards/dxc-mother`.
 
 ## Build
 
