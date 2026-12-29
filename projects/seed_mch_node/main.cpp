@@ -7,6 +7,7 @@
 #include "Host.h"
 #include "Update.h"
 #include "DaisyAudioTime.h"
+#include "DaisyGpio.h"
 #include "DaisyMidiUart.h"
 #include "DaisyQspiPause.h"
 #include "DaisyUsbFlow.h"
@@ -26,6 +27,12 @@ static direk::Host host(graph);
 
 // ---- MIDI: UART5 (TX = D6, RX = D5), per audioblok via host.audio (Direk platform/daisy/DaisyMidiUart.h) -----------------
 static direk::DaisyMidiUart midiPort;
+
+// ---- GPIO: digital.in/out en analog.in/out op de pinnen die het DXC Mother-board vrij laat --------------------------------
+static direk::DaisyGpio gpio;
+static constexpr uint8_t kOwnPins[] = {5, 6,                  // MIDI (UART5)
+                                       11, 12,                // I2C naar de codecs
+                                       24, 25, 26, 27, 28};   // SAI2 naar de codecs
 
 // ---- QSPI-flash voor de patch ----------------------------------------------------------------------------------------
 // De code draait uit het SRAM (BOOT_SRAM), dus wissen/schrijven legt niets stil: audio en MIDI lopen door.
@@ -49,7 +56,7 @@ static_assert(2 * direk::FlashStore<4096>::kSlot <= 256 * 1024, "de vakken passe
 
 // ---- firmware-update uit de editor (Direk core/Update.h) ---------------------------------------------------------------
 // Verhoog de versie bij elke firmware die je uitgeeft: de editor biedt alleen een hogere aan. Het bord moet gelijk blijven.
-static const direk::FirmwareId kFirmware = {DIREK_FIRMWARE_MAGIC, 3, "dxc-mother"};
+static const direk::FirmwareId kFirmware = {DIREK_FIRMWARE_MAGIC, 4, "dxc-mother"};
 static uint8_t DSY_SDRAM_BSS firmwareRam[480 * 1024];       // de app draait uit het SRAM en kan niet groter zijn
 static direk::Updater<4096> updater(qspi, kFirmware, firmwareRam, sizeof firmwareRam, 256 * 1024, 256 * 1024, [] { NVIC_SystemReset(); });
 
@@ -159,6 +166,8 @@ int main(void) {
   ProfInit();
   host.setAudioModes(StartAudio, kRates, sizeof kRates / sizeof kRates[0], kBlockMin, kBlockMax, kSampleRate, kBlock);
   host.setUsbAudio(direk::DaisyUsb::kAudio);
+  for (uint8_t p : kOwnPins) gpio.reserve(p);
+  graph.setGpio(&gpio);                          // voor store.begin: de bewaarde patch stelt zijn pinnen meteen in
   store.begin(graph);                            // de bewaarde patch, voor de audio start
   updater.begin(graph);
   uint32_t rate = kSampleRate;
